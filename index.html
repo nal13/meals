@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Refeições">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="style.css?v=11">
+    <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -357,7 +357,7 @@
             <button class="modal-close" id="week-close-x" aria-label="Fechar">&#x2715;</button>
         </div>
         <div class="modal-body">
-            <p class="gerar-intro">Toca num dia para mudar: ✅ feito → ❌ não feito → 🛵 comemos fora. Isto ajuda a app a perceber quais são as vossas receitas habituais.</p>
+            <p class="gerar-intro">Toca num dia para mudar: ✅ feito → ❌ não feito. Isto ajuda a app a perceber quais são as vossas receitas habituais.</p>
             <div id="week-close-list" class="wc-list"></div>
             <label class="wc-carry hidden" id="week-close-carry-wrap"><input type="checkbox" id="week-close-carry"> Levar as não feitas para a próxima semana (os ingredientes já devem estar em casa)</label>
         </div>
@@ -391,8 +391,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-<script src="utils.js?v=11"></script>
-<script src="script.js?v=11"></script>
+<script src="utils.js?v=12"></script>
+<script src="script.js?v=12"></script>
 <script>
     if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         window.addEventListener('load', function () {

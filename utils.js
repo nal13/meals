@@ -665,25 +665,30 @@ function usuallyHave(stats) {
     return !!stats && stats.seen >= 3 && stats.have / stats.seen >= 0.7;
 }
 
-var WEEK_STATUSES = ['done', 'skip', 'out'];
-
-/** Cycles the end-of-week status of a day: feito → não feito → comemos fora → feito. */
+/** Toggles the end-of-week status of a day: feito ↔ não feito. */
 function nextWeekStatus(status) {
-    var i = WEEK_STATUSES.indexOf(status);
-    return WEEK_STATUSES[(i + 1) % WEEK_STATUSES.length];
+    return status === 'done' ? 'skip' : 'done';
 }
 
-/** Counts statuses of a history entry's days (legacy entries count as done). */
+/**
+ * Normalised status of a history slot: legacy entries without status count as done,
+ * legacy 'out' (ate out) counts as not made.
+ */
+function slotStatus(slot) {
+    if (!slot || !slot.status) return 'done';
+    return slot.status === 'done' ? 'done' : 'skip';
+}
+
 function countWeekStatuses(entry) {
-    var out = { done: 0, skip: 0, out: 0 };
+    var counts = { done: 0, skip: 0 };
     ((entry && entry.week) || []).forEach(function(slot) {
         if (!slot || !slot.recipe) return;
-        out[slot.status && out[slot.status] !== undefined ? slot.status : 'done']++;
+        counts[slotStatus(slot)]++;
     });
-    return out;
+    return counts;
 }
 
 // CommonJS export (used by Jest tests); no-op in browser
 if (typeof module !== 'undefined') {
-    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, INGREDIENT_UNITS: INGREDIENT_UNITS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, formatIngredientQuantity: formatIngredientQuantity, summarizePurchasesForMonth: summarizePurchasesForMonth, findDuplicateIngredients: findDuplicateIngredients, ingredientUnitsConflict: ingredientUnitsConflict, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, getWeekStartDate: getWeekStartDate, weekDateKey: weekDateKey, formatWeekRange: formatWeekRange, formatDateRange: formatDateRange, dateKey: dateKey, parseDateKey: parseDateKey, createCycleDates: createCycleDates, appendCycleDay: appendCycleDay, removeDayFromMap: removeDayFromMap, suggestWeekAssignments: suggestWeekAssignments, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, countWeekStatuses: countWeekStatuses };
+    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, INGREDIENT_UNITS: INGREDIENT_UNITS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, formatIngredientQuantity: formatIngredientQuantity, summarizePurchasesForMonth: summarizePurchasesForMonth, findDuplicateIngredients: findDuplicateIngredients, ingredientUnitsConflict: ingredientUnitsConflict, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, getWeekStartDate: getWeekStartDate, weekDateKey: weekDateKey, formatWeekRange: formatWeekRange, formatDateRange: formatDateRange, dateKey: dateKey, parseDateKey: parseDateKey, createCycleDates: createCycleDates, appendCycleDay: appendCycleDay, removeDayFromMap: removeDayFromMap, suggestWeekAssignments: suggestWeekAssignments, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, slotStatus: slotStatus, countWeekStatuses: countWeekStatuses };
 }

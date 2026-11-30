@@ -536,15 +536,15 @@ describe('usuallyHave / updateHaveStats', () => {
 });
 
 describe('week status helpers', () => {
-    test('nextWeekStatus cycles done → skip → out → done', () => {
+    test('nextWeekStatus toggles done ↔ skip', () => {
         expect(nextWeekStatus('done')).toBe('skip');
-        expect(nextWeekStatus('skip')).toBe('out');
+        expect(nextWeekStatus('skip')).toBe('done');
         expect(nextWeekStatus('out')).toBe('done');
         expect(nextWeekStatus(undefined)).toBe('done');
     });
-    test('countWeekStatuses', () => {
+    test('countWeekStatuses counts legacy "out" as not made', () => {
         const e = { week: [cooked('A'), cooked('B', 'skip'), cooked('C', 'out'), cooked('D', 'done'), { day: 'X', recipe: null }] };
-        expect(countWeekStatuses(e)).toEqual({ done: 2, skip: 1, out: 1 });
+        expect(countWeekStatuses(e)).toEqual({ done: 2, skip: 2 });
     });
 });
 

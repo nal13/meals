@@ -13,7 +13,7 @@ Aplicação web PWA para planear refeições semanais, gerir receitas e gerar li
 - Botão para remover a refeição do slot
 - Clicar no nome da receita abre o modal de visualização
 - **Toque rápido**: chips com as receitas habituais — toca no prato e depois no dia; ou **Repetir semana passada**
-- **Fechar semana**: marca cada dia como ✅ feito / ❌ não feito / 🛵 comemos fora; as não feitas podem passar para a semana seguinte
+- **Fechar semana**: marca cada dia como ✅ feito / ❌ não feito; as não feitas podem passar para a semana seguinte
 
 ### ➕ Extra
 - Secção para refeições fora da semana normal (ex: lanches, sobremesas frequentes)
@@ -50,7 +50,7 @@ Aplicação web PWA para planear refeições semanais, gerir receitas e gerar li
 ### 📋 Registo
 - Histórico das semanas anteriores (máx. 30 registos)
 - Botão **Fechar semana** — regista o que foi feito, guarda snapshot da semana atual e limpa
-- Cada registo mostra data, dias da semana (com estado ✅/❌/🛵) e lista
+- Cada registo mostra data, dias da semana (com estado ✅/❌) e lista
 
 ### 💾 Exportar / Importar
 - **Exportar** — descarrega ficheiro `.json` com todas as receitas e ingredientes

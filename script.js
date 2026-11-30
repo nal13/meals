@@ -131,7 +131,7 @@ db.collection('data').doc('shopping').onSnapshot(function(doc) {
     generatedFromWeek = d.generated || [];
     monthlyPurchases  = d.purchases || [];
     if (!_loaded.shopping) { _loaded.shopping = true; _checkReady(); return; }
-    if (appReady) { renderShoppingList(); renderMonthlyPurchases(); updateHouseholdBanner(); }
+    if (appReady) { renderShoppingList(); renderMonthlyPurchases(); updateHouseholdBanner(); updateProposeButton(); }
 });
 
 db.collection('data').doc('history').onSnapshot(function(doc) {
@@ -193,7 +193,22 @@ function loadCycle(data) {
     weekExtras = data.extras || [];
     weekTempRecipes = data.tempRecipes || {};
     weekCarried = data.carried || {};
-    cycleListGeneratedAt = data.listGeneratedAt || null;
+    cycleListGeneratedAt = typeof data.listGeneratedAt === 'number' ? data.listGeneratedAt : null;
+}
+
+// null = legacy cycle without the flag; fall back to whether the shopping list has generated items.
+function isListGenerated() {
+    if (typeof cycleListGeneratedAt === 'number') return cycleListGeneratedAt > 0;
+    return generatedFromWeek.length > 0;
+}
+
+function updateProposeButton() {
+    var proposeButton = document.getElementById('week-propose-btn');
+    if (!proposeButton) return;
+    proposeButton.disabled = isListGenerated();
+    proposeButton.title = proposeButton.disabled
+        ? 'A lista desta semana j\u00e1 foi gerada. Fecha a semana para planear a pr\u00f3xima.'
+        : 'Preenche os dias vazios com sugest\u00f5es';
 }
 
 // First load after switching to flexible cycles: keep this calendar week's plan on its original days.
@@ -257,13 +272,7 @@ function renderWeekView() {
     });
     var panel = document.getElementById('semana-historico-panel');
     if (panel) panel.classList.toggle('hidden', !weekIsHistorical);
-    var proposeButton = document.getElementById('week-propose-btn');
-    if (proposeButton) {
-        proposeButton.disabled = !!cycleListGeneratedAt;
-        proposeButton.title = cycleListGeneratedAt
-            ? 'A lista desta semana j\u00e1 foi gerada. Fecha a semana para planear a pr\u00f3xima.'
-            : 'Preenche os dias vazios com sugest\u00f5es';
-    }
+    updateProposeButton();
     if (weekIsHistorical) {
         renderHistorico(entry);
         updateWeekSummary();
@@ -462,8 +471,7 @@ function updateWeekSummary() {
         if (entry) {
             var counts = countWeekStatuses(entry);
             summary.textContent = 'Fechada \u00b7 ' + STATUS_LABELS.done.icon + ' ' + counts.done +
-                '  \u00b7  ' + STATUS_LABELS.skip.icon + ' ' + counts.skip +
-                '  \u00b7  ' + STATUS_LABELS.out.icon + ' ' + counts.out;
+                '  \u00b7  ' + STATUS_LABELS.skip.icon + ' ' + counts.skip;
         } else {
             summary.textContent = (meals
                 ? plural(meals, 'refei\u00e7\u00e3o planeada', 'refei\u00e7\u00f5es planeadas')
@@ -607,7 +615,7 @@ function repeatLastWeek() {
 }
 
 function proposeWeek() {
-    if (weekIsHistorical || cycleListGeneratedAt) return;
+    if (weekIsHistorical || isListGenerated()) return;
     var types = {};
     Object.keys(recipes).forEach(function(id) {
         var names = (recipes[id].ingredients || []).map(function(ing) {
@@ -1919,8 +1927,7 @@ document.getElementById('shopping-empty-go-week').addEventListener('click', func
 
 var STATUS_LABELS = {
     done: { icon: '\u2705', label: 'Feito' },
-    skip: { icon: '\u274c', label: 'N\u00e3o feito' },
-    out:  { icon: '\ud83d\udef5', label: 'Comemos fora' }
+    skip: { icon: '\u274c', label: 'N\u00e3o feito' }
 };
 var weekCloseOverlay = document.getElementById('week-close-overlay');
 var _closeStatuses = {};
@@ -1946,11 +1953,11 @@ function closeWeekCloseModal() { weekCloseOverlay.classList.add('hidden'); }
 function renderWeekClose() {
     var list = document.getElementById('week-close-list');
     list.innerHTML = '';
-    var counts = { done: 0, skip: 0, out: 0 };
+    var counts = { done: 0, skip: 0 };
     weekDates.forEach(function(_, i) {
         var recipe = getWeekRecipeById(week[String(i)]);
         if (!recipe) return;
-        var st = _closeStatuses[i];
+        var st = slotStatus({ status: _closeStatuses[i] });
         counts[st]++;
         var row = document.createElement('button');
         row.type = 'button';
@@ -1976,8 +1983,7 @@ function renderWeekClose() {
     document.getElementById('week-close-carry-wrap').classList.toggle('hidden', !counts.skip);
     document.getElementById('week-close-summary').textContent =
         STATUS_LABELS.done.icon + ' ' + counts.done + '  \u00b7  ' +
-        STATUS_LABELS.skip.icon + ' ' + counts.skip + '  \u00b7  ' +
-        STATUS_LABELS.out.icon + ' ' + counts.out;
+        STATUS_LABELS.skip.icon + ' ' + counts.skip;
 }
 
 function performCloseWeek(statuses, carry) {
@@ -2019,7 +2025,7 @@ function performCloseWeek(statuses, carry) {
         });
     }
     weekDates = createCycleDates(new Date(), Math.max(7, carriedCount));
-    cycleListGeneratedAt = null;
+    cycleListGeneratedAt = 0;
     week = next; weekCarried = nextCarried; weekExtras = []; saveWeek(week);
     showCycle(0);
     renderRecipesGrid();
@@ -2310,21 +2316,13 @@ function renderHistorico(entry) {
     el.innerHTML = '';
     if (!entry) return;
 
-    // Week grid
-    var weekHdr = document.createElement('h4');
-    weekHdr.className = 'hist-section-title';
-    var sc = countWeekStatuses(entry);
-    weekHdr.textContent = 'Semana \u00b7 ' + STATUS_LABELS.done.icon + ' ' + sc.done +
-        (sc.skip ? '  ' + STATUS_LABELS.skip.icon + ' ' + sc.skip : '') +
-        (sc.out ? '  ' + STATUS_LABELS.out.icon + ' ' + sc.out : '');
-    el.appendChild(weekHdr);
-
     var weekGrid = document.createElement('div');
     weekGrid.className = 'hist-week-grid';
     (entry.week || []).forEach(function(slot) {
         var card = document.createElement('div');
+        var st = slotStatus(slot);
         card.className = 'hist-day-card' + (slot.recipe ? '' : ' hist-day-empty') +
-            (slot.recipe && slot.status && slot.status !== 'done' ? ' hist-day-' + slot.status : '');
+            (slot.recipe && st !== 'done' ? ' hist-day-' + st : '');
         var dayLbl = document.createElement('span');
         dayLbl.className = 'hist-day-label';
         dayLbl.textContent = slot.day + (slot.date ? ' \u00b7 ' + formatShortDate(parseDateKey(slot.date)) : '');
@@ -2348,10 +2346,10 @@ function renderHistorico(entry) {
             nm.className = 'hist-recipe-name';
             nm.textContent = slot.recipe.name;
             card.appendChild(nm);
-            if (slot.status && slot.status !== 'done' && STATUS_LABELS[slot.status]) {
+            if (st !== 'done') {
                 var stb = document.createElement('span');
                 stb.className = 'hist-status';
-                stb.textContent = STATUS_LABELS[slot.status].icon + ' ' + STATUS_LABELS[slot.status].label;
+                stb.textContent = STATUS_LABELS[st].icon + ' ' + STATUS_LABELS[st].label;
                 card.appendChild(stb);
             }
         } else {

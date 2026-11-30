@@ -62,7 +62,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - **Propor semana** preenche os dias vazios; fica desativado depois de gerar a lista dessa semana
 - **Navegação única:** ‹ recua para semanas fechadas (só leitura, com estados e lista), › avança até à semana atual; tocar na data volta à atual
 - **Toque rápido (quicklist):** fila de chips com as receitas *Habituais*; tocar num chip "arma" a receita e o toque seguinte num dia atribui-a (com Desfazer). Chip **Repetir semana passada** preenche só os dias vazios
-- **Fechar semana:** modal "Como correu a semana?" onde cada dia alterna ✅ feito → ❌ não feito → 🛵 comemos fora. As não feitas podem transitar para os primeiros dias da semana seguinte, marcadas como *transitadas* (`carried`); depois guarda no histórico e começa a nova semana hoje
+- **Fechar semana:** modal "Como correu a semana?" onde cada dia alterna ✅ feito → ❌ não feito. As não feitas podem transitar para os primeiros dias da semana seguinte, marcadas como *transitadas* (`carried`); depois guarda no histórico e começa a nova semana hoje
 
 ### 5.2 Módulo: Ingredientes extra
 
@@ -116,8 +116,8 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 ### 5.6 Módulo: Histórico
 
 - Snapshot automático da semana ao clicar **Fechar semana**
-- Guarda: data, dias (`dates`), receitas por dia (com `id`, `date` e estado `done | skip | out`), lista de ingredientes gerada
-- Mostra o resumo ✅/❌/🛵 da semana e o estado de cada dia; registos antigos sem estado contam como feitos
+- Guarda: data, dias (`dates`), receitas por dia (com `id`, `date` e estado `done | skip`), lista de ingredientes gerada
+- Mostra o resumo ✅/❌ da semana e o estado de cada dia; registos antigos sem estado contam como feitos
 - Consultado pela mesma navegação ‹ › da Semana (máx. 20 registos)
 
 ### 5.7 Módulo: Exportar / Importar
@@ -229,7 +229,7 @@ As chaves de `days`/`carried` são índices em `dates`; remover um dia desloca o
 | `data/ingredients.dict[id]` | `recurring` | `{ every, lastBought, lastChecked }` (ms) — artigos de casa |
 | `data/ingredients.dict[id]` | `haveStats` | `{ seen, have }` — janela de 10 revisões do "já temos" |
 | `data/shopping.extra[]` | `ingId` | opcional, liga o item avulso ao dicionário |
-| `data/history.items[].week[]` | `recipe.id`, `status` | id da receita e `'done' \| 'skip' \| 'out'` |
+| `data/history.items[].week[]` | `recipe.id`, `status` | id da receita e `'done' \| 'skip'` (`'out'` legado conta como `'skip'`) |
 
 ---
 

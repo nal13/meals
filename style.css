@@ -1812,9 +1812,8 @@ body.quick-armed .day-card:hover { background: var(--accent-light); }
 .wc-skip { background: #fff5f5; }
 .wc-skip .wc-name { color: var(--muted); text-decoration: line-through; }
 .wc-skip .wc-status { background: #ffebe9; color: var(--red); }
-.wc-out .wc-status { background: #fbefff; color: #8250df; }
 
-.hist-day-card.hist-day-skip, .hist-day-card.hist-day-out { opacity: .7; }
+.hist-day-card.hist-day-skip { opacity: .7; }
 .hist-status { font-size: .65rem; color: var(--muted); }
 
 .por-arrumar { border: 1px dashed #d4a72c; background: #fffdf0; border-radius: var(--radius); padding: .6rem .75rem; margin-bottom: .75rem; }
