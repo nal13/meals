@@ -64,6 +64,8 @@ var INGREDIENT_ICONS = [
     '🍎','🍌','🍋','🍓','🧂','🫒','🍯','🌿','❄️','🧴','🧻','🧽','🛒'
 ];
 
+var INGREDIENT_UNITS = ['un.', 'g', 'kg', 'ml', 'L', 'embalagem', 'lata', 'pacote', 'colher', 'colher de chá', 'chávena'];
+
 var CATEGORIA_RULES = [
     // Household items first: "pasta de dentes" must not fall into Massas, "sal" in "sabonete liquido", etc.
     [/papel|guardanapo|rolo de cozinha|detergente|lixivia|amaciador|lava.?(loica|tudo|vidros)|esfregao|esponja|sacos? (do|de) lixo|sacos? congela|pelicula|aluminio|sabonete|gel de banho|champo|shampoo|condicionador|pasta (de|dos) dentes|escova de dentes|fio dental|elixir|desodorizante|toalhitas|fraldas?|pensos|tampoes|cotonetes|algodao|lenco|pilhas|lampada|ambientador|limpa|insecticida|tissue|napkin|toilet|detergent|bleach|sponge|trash bag|bin bag|soap|toothpaste|deodorant|diaper|wipes/i, 'Casa e Higiene'],
@@ -115,6 +117,53 @@ function normalizeIngredientCategory(categoria, name) {
 function getIngredientIcon(ingredient) {
     var ing = ingredient || {};
     return ing.icon || CATEGORIA_ICONS[ing.categoria] || CATEGORIA_ICONS['Outros'];
+}
+
+function formatIngredientQuantity(qty, unit) {
+    var value = String(qty == null ? '' : qty).trim();
+    if (!value) return '';
+    return unit && !/[a-z]/i.test(value) ? value + ' ' + unit : value;
+}
+
+function summarizePurchasesForMonth(purchases, monthKey) {
+    var grouped = Object.create(null);
+    (purchases || []).forEach(function(purchase) {
+        if (!purchase || !purchase.date || purchase.date.indexOf(monthKey) !== 0 || !purchase.name) return;
+        var name = purchase.name.trim();
+        if (!name) return;
+        var unit = purchase.unit || '';
+        var key = name.toLowerCase() + '\u0000' + unit;
+        if (!grouped[key]) grouped[key] = { name: name, unit: unit, qty: 0, count: 0 };
+        grouped[key].qty += parseFloat(purchase.qty) || 0;
+        grouped[key].count++;
+    });
+    return Object.keys(grouped).map(function(key) { return grouped[key]; })
+        .sort(function(a, b) { return a.name.localeCompare(b.name) || a.unit.localeCompare(b.unit); });
+}
+
+function findDuplicateIngredients(ingredients) {
+    var groups = Object.create(null);
+    Object.keys(ingredients || {}).forEach(function(id) {
+        var name = (ingredients[id] && ingredients[id].name) || '';
+        var key = _normalize(name).toLowerCase().replace(/[^a-z0-9]+/g, '');
+        if (!key) return;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(id);
+    });
+    return Object.keys(groups).map(function(key) { return groups[key]; })
+        .filter(function(ids) { return ids.length > 1; })
+        .map(function(ids) {
+            return ids.sort();
+        });
+}
+
+function ingredientUnitsConflict(ids, ingredients) {
+    var units = [];
+    (ids || []).forEach(function(id) {
+        var unit = ingredients && ingredients[id] ? ingredients[id].unit : '';
+        if (unit && units.indexOf(unit) === -1) units.push(unit);
+    });
+    return units.length > 1;
 }
 
 /** Escapes HTML special characters to prevent XSS. */
@@ -335,6 +384,61 @@ function weekdayIndex(date) {
     return (d.getDay() + 6) % 7;
 }
 
+function getWeekStartDate(date) {
+    var d = date ? new Date(date.getTime()) : new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - weekdayIndex(d));
+    return d;
+}
+
+function weekDateKey(date) {
+    var d = getWeekStartDate(date);
+    var month = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (month < 10 ? '0' : '') + month + '-' + (day < 10 ? '0' : '') + day;
+}
+
+function formatWeekRange(date) {
+    var start = getWeekStartDate(date);
+    var end = new Date(start.getTime());
+    end.setDate(end.getDate() + 6);
+    var options = { day: 'numeric', month: 'short' };
+    return start.toLocaleDateString('pt-PT', options) + ' – ' +
+        end.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function suggestWeekAssignments(recipes, stats, week, typesByRecipe) {
+    var used = {};
+    Object.keys(week || {}).forEach(function(day) {
+        if (week[day]) used[week[day]] = true;
+    });
+    var candidates = Object.keys(recipes || {}).filter(function(id) {
+        return !used[id] && (!stats[id] || stats[id].tier !== 'arquivo');
+    });
+    candidates.sort(function(a, b) {
+        var aStats = stats[a] || {};
+        var bStats = stats[b] || {};
+        var aLast = aStats.lastCooked || 0;
+        var bLast = bStats.lastCooked || 0;
+        return aLast - bLast || (aStats.countRecent || 0) - (bStats.countRecent || 0) ||
+            recipes[a].name.localeCompare(recipes[b].name);
+    });
+
+    var assignments = {};
+    var lastType = null;
+    for (var day = 0; day < 7 && candidates.length; day++) {
+        if (week && week[String(day)]) continue;
+        var candidateIndex = candidates.findIndex(function(id) {
+            return (typesByRecipe[id] || 'vegetariano') !== lastType;
+        });
+        if (candidateIndex < 0) candidateIndex = 0;
+        var recipeId = candidates.splice(candidateIndex, 1)[0];
+        assignments[String(day)] = recipeId;
+        lastType = typesByRecipe[recipeId] || 'vegetariano';
+    }
+    return assignments;
+}
+
 /**
  * Number of days in the week object that have a recipe assigned.
  */
@@ -525,5 +629,5 @@ function countWeekStatuses(entry) {
 
 // CommonJS export (used by Jest tests); no-op in browser
 if (typeof module !== 'undefined') {
-    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, countWeekStatuses: countWeekStatuses };
+    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, INGREDIENT_UNITS: INGREDIENT_UNITS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, formatIngredientQuantity: formatIngredientQuantity, summarizePurchasesForMonth: summarizePurchasesForMonth, findDuplicateIngredients: findDuplicateIngredients, ingredientUnitsConflict: ingredientUnitsConflict, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, getWeekStartDate: getWeekStartDate, weekDateKey: weekDateKey, formatWeekRange: formatWeekRange, suggestWeekAssignments: suggestWeekAssignments, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, countWeekStatuses: countWeekStatuses };
 }

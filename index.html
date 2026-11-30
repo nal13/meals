@@ -38,6 +38,7 @@
                     <button class="btn-outline" id="show-shop-add-btn" onclick="toggleShopAdd(true)">+ Ingrediente</button>
                     <button class="btn-outline" id="edit-list-btn">&#x270E; Editar</button>
                     <button class="btn-outline" id="household-btn" title="Papel higiénico, detergente, guardanapos…">🧴 Casa <span class="count-badge hidden" id="household-btn-count"></span></button>
+                    <button class="btn-outline" id="monthly-summary-btn">📅 Resumo mensal</button>
                 </div>
                 <button class="btn-ghost-danger" id="clear-list-btn">Limpar lista</button>
             </div>
@@ -68,8 +69,16 @@
         <!-- TAB: SEMANA -->
         <section id="section-semana">
             <div class="subtab-actions week-toolbar">
-                <span class="week-summary" id="week-summary"></span>
+                <div class="week-heading">
+                    <div class="week-date-nav">
+                        <button class="btn-icon week-nav-btn" id="week-prev-btn" type="button" aria-label="Semana anterior" title="Semana anterior">&#x2039;</button>
+                        <span class="week-date-label" id="week-date-label"></span>
+                        <button class="btn-icon week-nav-btn" id="week-next-btn" type="button" aria-label="Semana seguinte" title="Semana seguinte">&#x203a;</button>
+                    </div>
+                    <span class="week-summary" id="week-summary"></span>
+                </div>
                 <div style="display:flex;gap:.5rem">
+                    <button class="btn-outline" id="week-propose-btn" type="button">✨ Propor semana</button>
                     <button class="btn-outline" id="historico-week-btn">&#x1F4C5; Hist&#xF3;rico</button>
                     <button class="btn-ghost-danger" id="clear-week-btn" title="Regista o que fizeram, guarda no histórico e limpa">Fechar semana</button>
                 </div>
@@ -150,6 +159,7 @@
                     <button class="btn-icon" onclick="toggleIngAdd(false)">✕</button>
                 </div>
                 <div id="por-arrumar" class="por-arrumar hidden"></div>
+                <div id="ingredient-duplicates" class="ingredient-duplicates hidden"></div>
                 <!-- Header row -->
                 <div class="ing-dict-header">
                     <span class="ing-dict-header-name"></span>
@@ -319,6 +329,24 @@
     </div>
 </div>
 
+<!-- Modal Resumo mensal de compras -->
+<div class="modal-overlay hidden" id="monthly-summary-overlay">
+    <div class="modal modal-wide">
+        <div class="modal-header">
+            <div class="monthly-summary-heading">
+                <button class="btn-icon" id="monthly-summary-prev" aria-label="Mês anterior">&#x2039;</button>
+                <h3 id="monthly-summary-title"></h3>
+                <button class="btn-icon" id="monthly-summary-next" aria-label="Mês seguinte">&#x203A;</button>
+            </div>
+            <button class="modal-close" id="monthly-summary-close" aria-label="Fechar">&#x2715;</button>
+        </div>
+        <div class="modal-body" id="monthly-summary-content"></div>
+        <div class="modal-footer">
+            <button class="btn-primary" id="monthly-summary-done">Feito</button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Fechar semana -->
 <div class="modal-overlay hidden" id="week-close-overlay">
     <div class="modal">
@@ -364,8 +392,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-<script src="utils.js?v=9"></script>
-<script src="script.js?v=9"></script>
+<script src="utils.js?v=10"></script>
+<script src="script.js?v=10"></script>
 <script>
     if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         window.addEventListener('load', function () {

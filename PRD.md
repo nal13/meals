@@ -79,6 +79,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - **Artigos de casa** (papel higiénico, detergente…): ingredientes da categoria *Casa e Higiene* ou com `recurring`. Botão **🧴 Casa** + banner "N artigos de casa a verificar" abrem um painel com barra de duração, ✓ Temos / 🛒 Precisamos e campo **"Está a acabar…"**. Ao marcar como comprado, o intervalo aprende-se: `every = média(every, dias desde a última compra)`, entre 3 e 120 dias (padrão 21)
 - Adição manual de ingredientes avulsos
 - Marcar itens como comprados (move para secção "Já comprado")
+- Resumo mensal agrega quantidades por artigo apenas quando são marcados como comprados; o registo guarda data, artigo e quantidade
 - Modo de edição inline de quantidades
 - Botão **Limpar lista**
 
@@ -99,8 +100,10 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 ### 5.5 Módulo: Ingredientes
 
 - Dicionário centralizado de ingredientes
+- Unidade de compra opcional por ingrediente (unidades comuns ou personalizada), apresentada nas receitas e listas; incluída na exportação/importação CSV
 - Flags por ingrediente: `canSopa`, `canExtra`
 - Editar nome (propaga a todas as receitas que o usam)
+- Sugestões conservadoras de nomes potencialmente repetidos (ignorando acentos e pontuação); nenhuma fusão é automática, unidades diferentes bloqueiam a operação e a confirmação atualiza as referências
 - Ao editar um ingrediente, escolher um ícone próprio (incluindo 🐟 peixe, 🧀 queijo, 🥚 ovos, 🦐 camarão e artigos de casa), independente da categoria. **Automático** volta ao ícone da categoria. A escolha é sincronizada e incluída na exportação/importação CSV.
 - Apagar (só permitido se não for usado em nenhuma receita)
 - Mostra em que receitas cada ingrediente aparece
@@ -141,13 +144,13 @@ Firebase Firestore (base de dados em tempo real)
 ├── data/week           — { days: { '0'...'6': recipeId|null } }
 ├── data/extras         — { list: [{id, ingId, qty}] }
 ├── data/sopa           — { list: [{id, ingId, qty}] }
-├── data/ingredients    — { dict: { id: {name, canSopa, canExtra} } }
-├── data/shopping       — { extra:[...], done:{...}, generated:[...] }
+├── data/ingredients    — { dict: { id: {name, unit?, canSopa, canExtra} } }
+├── data/shopping       — { extra:[...], done:{...}, generated:[...], purchases:[{id,date,key,name,qty,unit}] }
 └── data/history        — { items: [{date, week, lista}] }
 
 Testes (Node.js)
 ├── package.json        — Jest como test runner
-└── tests/utils.test.js — 153 testes: ícones, categorias, ciclo semanal (níveis, artigos de casa, "já temos", estados)
+└── tests/utils.test.js — testes de regras puras: ícones, categorias, ciclo semanal, compras e ingredientes duplicados
 ```
 
 ### Fluxo de dados
@@ -185,12 +188,14 @@ O Service Worker faz cache de todos os ficheiros estáticos na instalação. O F
   "name": "Frango",
   "categoria": "Carne",
   "icon": "🍗",
+  "unit": "kg",
   "canSopa": false,
   "canExtra": true
 }
 ```
 
 `icon` é opcional: ingredientes sem ícone próprio continuam a usar o da categoria.
+`unit` é opcional; valores vazios mantêm a quantidade sem unidade indicada.
 
 ### Week
 

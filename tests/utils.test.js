@@ -1,6 +1,46 @@
 'use strict';
 
-const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, normalizeIngredientCategory, getIngredientIcon, getRecipeFoodType, getEnSynonym, weekdayIndex, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses } = require('../utils');
+const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, normalizeIngredientCategory, getIngredientIcon, formatIngredientQuantity, summarizePurchasesForMonth, findDuplicateIngredients, ingredientUnitsConflict, getRecipeFoodType, getEnSynonym, weekdayIndex, getWeekStartDate, weekDateKey, suggestWeekAssignments, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses } = require('../utils');
+
+describe('week date helpers', () => {
+    test('returns Monday as the start of the week', () => {
+        expect(weekDateKey(new Date(2026, 10, 23))).toBe('2026-11-23');
+        expect(weekDateKey(new Date(2026, 10, 29))).toBe('2026-11-23');
+        expect(getWeekStartDate(new Date(2026, 10, 29)).getDay()).toBe(1);
+    });
+});
+
+describe('suggestWeekAssignments', () => {
+    const recipes = {
+        fish: { name: 'Salmão' },
+        meat: { name: 'Frango' },
+        veg: { name: 'Caril' },
+        archived: { name: 'Receita antiga' }
+    };
+    const stats = {
+        fish: { tier: 'habitual', lastCooked: 200, countRecent: 2 },
+        meat: { tier: 'habitual', lastCooked: 100, countRecent: 1 },
+        veg: { tier: 'asvezes', lastCooked: 0, countRecent: 0 },
+        archived: { tier: 'arquivo', lastCooked: 0, countRecent: 0 }
+    };
+    const types = { fish: 'peixe', meat: 'carne', veg: 'vegetariano', archived: 'vegetariano' };
+
+    test('fills empty days only, avoids archived/already assigned recipes, and alternates types', () => {
+        const result = suggestWeekAssignments(recipes, stats, { '0': 'meat', '2': null }, types);
+        expect(result).toEqual({ '1': 'veg', '2': 'fish' });
+        expect(result['0']).toBeUndefined();
+        expect(Object.values(result)).not.toContain('archived');
+    });
+
+    test('returns no suggestions when every recipe is archived or already used', () => {
+        expect(suggestWeekAssignments(
+            { archived: recipes.archived },
+            { archived: stats.archived },
+            {},
+            types
+        )).toEqual({});
+    });
+});
 
 // ---------------------------------------------------------------------------
 // UX helpers
@@ -183,6 +223,59 @@ describe('getIngredientIcon', () => {
         expect(getIngredientIcon({ icon: '🧀' })).toBe('🧀');
         expect(getIngredientIcon({ categoria: 'Categoria antiga' })).toBe('🛒');
         expect(getIngredientIcon(null)).toBe('🛒');
+    });
+});
+
+describe('formatIngredientQuantity', () => {
+    test('displays a configured unit without altering quantities that lack one', () => {
+        expect(formatIngredientQuantity(2, 'kg')).toBe('2 kg');
+        expect(formatIngredientQuantity('1', 'un.')).toBe('1 un.');
+        expect(formatIngredientQuantity(3, '')).toBe('3');
+        expect(formatIngredientQuantity('a gosto', 'g')).toBe('a gosto');
+        expect(formatIngredientQuantity('200 g', 'kg')).toBe('200 g');
+        expect(formatIngredientQuantity('', 'kg')).toBe('');
+    });
+});
+
+describe('summarizePurchasesForMonth', () => {
+    test('aggregates only the selected month by ingredient and unit', () => {
+        expect(summarizePurchasesForMonth([
+            { date: '2026-03-02', name: 'Leite', qty: 2, unit: 'L' },
+            { date: '2026-03-12', name: 'leite', qty: 1, unit: 'L' },
+            { date: '2026-03-18', name: 'Leite', qty: 500, unit: 'ml' },
+            { date: '2026-04-01', name: 'Leite', qty: 3, unit: 'L' }
+        ], '2026-03')).toEqual([
+            { name: 'Leite', unit: 'L', qty: 3, count: 2 },
+            { name: 'Leite', unit: 'ml', qty: 500, count: 1 }
+        ]);
+    });
+});
+
+describe('findDuplicateIngredients', () => {
+    test('suggests only exact names after case, accent and punctuation normalization', () => {
+        expect(findDuplicateIngredients({
+            tomato: { name: 'Tomate' },
+            tomate: { name: 'tomáte ' },
+            'sweet-potato': { name: 'Batata-doce' },
+            sweetpotato: { name: 'batata doce' },
+            cherry: { name: 'Tomate cereja' }
+        })).toEqual([
+            ['tomate', 'tomato'],
+            ['sweet-potato', 'sweetpotato']
+        ]);
+    });
+});
+
+describe('ingredientUnitsConflict', () => {
+    test('blocks merging groups with different configured units but allows missing units', () => {
+        expect(ingredientUnitsConflict(['a', 'b'], {
+            a: { unit: 'kg' },
+            b: { unit: 'g' }
+        })).toBe(true);
+        expect(ingredientUnitsConflict(['a', 'b'], {
+            a: { unit: 'kg' },
+            b: {}
+        })).toBe(false);
     });
 });
 

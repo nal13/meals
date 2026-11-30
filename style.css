@@ -562,6 +562,17 @@ h2 {
     color: var(--text);
     cursor: pointer;
 }
+.ing-dict-unit { color: var(--muted); font-size: .75rem; background: var(--bg); border-radius: 999px; padding: .05rem .4rem; }
+.ing-edit-unit-wrap { display: flex; gap: .4rem; flex-wrap: wrap; }
+.ing-edit-unit-select, .ing-edit-unit-custom {
+    font-size: .8rem;
+    padding: .3rem .45rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+}
+.ing-edit-unit-custom { flex: 1; min-width: 120px; }
 .ing-edit-usage-wrap {
     min-height: 0; /* hidden when empty */
 }
@@ -883,6 +894,11 @@ h2 {
     padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--border-light);
 }
+.monthly-summary-heading { display: flex; align-items: center; gap: .65rem; }
+.monthly-summary-heading h3 { min-width: 150px; text-align: center; text-transform: capitalize; }
+.monthly-purchase-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+.monthly-purchase-list li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--border-light); }
+.monthly-purchase-qty { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .modal-header h3 { font-size: 1.05rem; }
 .modal-close {
     background: none;
@@ -1129,6 +1145,7 @@ h2 {
     outline: none;
 }
 .gerar-ing-qty:focus { border-color: var(--accent); }
+.gerar-ing-unit { color: var(--muted); font-size: .75rem; white-space: nowrap; }
 .gerar-toggle { font-size: .9rem; }
 
 /* === History (Histórico) subtab === */
@@ -1579,6 +1596,12 @@ header h1 { font-size: 1.15rem; }
 
 /* Semana */
 .week-toolbar { justify-content: space-between; align-items: center; margin-bottom: .85rem; }
+.week-heading { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.week-date-nav { display: flex; align-items: center; gap: .3rem; }
+.week-date-label { font-weight: 750; color: var(--text); white-space: nowrap; }
+.week-nav-btn { font-size: 1.25rem; font-weight: 700; width: 36px; height: 36px; }
+.day-date { display: block; font-size: .72rem; color: var(--muted); font-weight: 500; }
+.day-card.day-today .day-date { color: var(--accent); }
 .week-summary { font-weight: 700; color: var(--muted); font-size: .9rem; }
 
 .day-card { transition: border-color .15s, background .15s; }
@@ -1782,5 +1805,11 @@ body.quick-armed .day-card:hover { background: var(--accent-light); }
 .por-arrumar-row { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; border-top: 1px solid #f5e0a0; flex-wrap: wrap; }
 .por-arrumar-name { font-size: .85rem; font-weight: 600; min-width: 7rem; flex: 1; }
 .por-arrumar-chips { display: flex; gap: .2rem; flex-wrap: wrap; }
+.ingredient-duplicates { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: .6rem .75rem; margin-bottom: .75rem; }
+.ingredient-duplicate-row { padding: .45rem 0; border-top: 1px solid var(--border-light); }
+.ingredient-duplicate-names { font-size: .83rem; font-weight: 600; margin-bottom: .35rem; }
+.ingredient-duplicate-controls { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.ingredient-duplicate-controls select { flex: 1; min-width: 140px; }
+.ingredient-duplicate-warning { display: block; color: var(--red); font-size: .75rem; margin-top: .25rem; }
 .cat-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 6px; width: 2rem; height: 2rem; font-size: 1rem; cursor: pointer; }
 .cat-chip:hover { background: var(--accent-light); border-color: var(--accent); }
