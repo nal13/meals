@@ -2009,7 +2009,7 @@ function performCloseWeek(statuses, carry) {
         }),
         lista: generatedFromWeek.map(function(item) { return { name: item.name, qty: item.qty }; })
     };
-    weekHistory = [snapshot].concat(weekHistory).slice(0, 20);
+    weekHistory = [snapshot].concat(weekHistory);
     saveHistory(weekHistory);
     var next = {};
     var nextCarried = {};

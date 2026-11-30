@@ -118,7 +118,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - Snapshot automático da semana ao clicar **Fechar semana**
 - Guarda: data, dias (`dates`), receitas por dia (com `id`, `date` e estado `done | skip`), lista de ingredientes gerada
 - Mostra o resumo ✅/❌ da semana e o estado de cada dia; registos antigos sem estado contam como feitos
-- Consultado pela mesma navegação ‹ › da Semana (máx. 20 registos)
+- Consultado pela mesma navegação ‹ › da Semana (sem limite de registos)
 
 ### 5.7 Módulo: Exportar / Importar
 
