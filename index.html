@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Refeições">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -71,7 +71,7 @@
             <div class="subtab-actions week-toolbar">
                 <div class="week-heading">
                     <div class="week-date-nav">
-                        <button class="btn-icon week-nav-btn" id="week-prev-btn" type="button" aria-label="Semana anterior" title="Semana anterior">&#x2039;</button>
+                        <button class="btn-icon week-nav-btn" id="week-prev-btn" type="button" aria-label="Semana anterior (fechada)" title="Semana anterior (fechada)">&#x2039;</button>
                         <span class="week-date-label" id="week-date-label"></span>
                         <button class="btn-icon week-nav-btn" id="week-next-btn" type="button" aria-label="Semana seguinte" title="Semana seguinte">&#x203a;</button>
                     </div>
@@ -79,8 +79,7 @@
                 </div>
                 <div style="display:flex;gap:.5rem">
                     <button class="btn-outline" id="week-propose-btn" type="button">✨ Propor semana</button>
-                    <button class="btn-outline" id="historico-week-btn">&#x1F4C5; Hist&#xF3;rico</button>
-                    <button class="btn-ghost-danger" id="clear-week-btn" title="Regista o que fizeram, guarda no histórico e limpa">Fechar semana</button>
+                    <button class="btn-ghost-danger" id="clear-week-btn" title="Regista o que fizeram, guarda no histórico e começa uma nova semana hoje">Fechar semana</button>
                 </div>
             </div>
             <div id="semana-historico-panel" class="hidden"></div>
@@ -392,8 +391,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-<script src="utils.js?v=10"></script>
-<script src="script.js?v=10"></script>
+<script src="utils.js?v=11"></script>
+<script src="script.js?v=11"></script>
 <script>
     if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         window.addEventListener('load', function () {

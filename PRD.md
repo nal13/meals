@@ -51,15 +51,18 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 
 ### 5.1 Módulo: Semana
 
-- Grelha com os 7 dias da semana (Segunda a Domingo); o dia de hoje fica destacado
-- Uma refeição por dia (cozinha-se para o jantar e o almoço do dia seguinte); não é esperado planear sempre os 7 dias
+- Grelha com dias flexíveis: ao fechar a semana nasce uma nova com 7 dias a começar no dia de hoje (ex.: dia das compras); o dia de hoje fica destacado
+- Cada dia pode ser removido (−, com Desfazer) e o cartão **+ dia** acrescenta o dia a seguir ao último
+- Uma refeição por dia (cozinha-se para o jantar e o almoço do dia seguinte); não é esperado planear todos os dias
 - Cada dia tem um botão "Escolher refeição" que abre o picker
 - Ao selecionar: mostra ícone e nome da receita
 - Botão para limpar o slot
 - Clicar no nome abre o modal de visualização da receita
 - Botão fixo **Gerar lista** com resumo (nº de refeições + extras)
+- **Propor semana** preenche os dias vazios; fica desativado depois de gerar a lista dessa semana
+- **Navegação única:** ‹ recua para semanas fechadas (só leitura, com estados e lista), › avança até à semana atual; tocar na data volta à atual
 - **Toque rápido (quicklist):** fila de chips com as receitas *Habituais*; tocar num chip "arma" a receita e o toque seguinte num dia atribui-a (com Desfazer). Chip **Repetir semana passada** preenche só os dias vazios
-- **Fechar semana:** modal "Como correu a semana?" onde cada dia alterna ✅ feito → ❌ não feito → 🛵 comemos fora. As não feitas podem transitar para a semana seguinte (mesmo dia), marcadas como *transitadas* (`week.carried`); depois guarda no histórico e limpa
+- **Fechar semana:** modal "Como correu a semana?" onde cada dia alterna ✅ feito → ❌ não feito → 🛵 comemos fora. As não feitas podem transitar para os primeiros dias da semana seguinte, marcadas como *transitadas* (`carried`); depois guarda no histórico e começa a nova semana hoje
 
 ### 5.2 Módulo: Ingredientes extra
 
@@ -113,9 +116,9 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 ### 5.6 Módulo: Histórico
 
 - Snapshot automático da semana ao clicar **Fechar semana**
-- Guarda: data, receitas por dia (com `id` e estado `done | skip | out`), lista de ingredientes gerada
+- Guarda: data, dias (`dates`), receitas por dia (com `id`, `date` e estado `done | skip | out`), lista de ingredientes gerada
 - Mostra o resumo ✅/❌/🛵 da semana e o estado de cada dia; registos antigos sem estado contam como feitos
-- Navegação paginada entre snapshots (máx. 3 em v1, ilimitado planeado)
+- Consultado pela mesma navegação ‹ › da Semana (máx. 20 registos)
 
 ### 5.7 Módulo: Exportar / Importar
 
@@ -141,7 +144,8 @@ Browser (PWA)
 
 Firebase Firestore (base de dados em tempo real)
 ├── recipes/{id}        — { name, icon, ingredients:[{name,qty}] }
-├── data/week           — { days: { '0'...'6': recipeId|null } }
+├── data/cycle          — semana atual: { dates:['YYYY-MM-DD'], days:{ '0'..: recipeId|null }, extras, tempRecipes, carried, listGeneratedAt }
+├── data/week, data/weekPlans — legado (lidos só para migrar para data/cycle)
 ├── data/extras         — { list: [{id, ingId, qty}] }
 ├── data/sopa           — { list: [{id, ingId, qty}] }
 ├── data/ingredients    — { dict: { id: {name, unit?, canSopa, canExtra} } }
@@ -197,20 +201,24 @@ O Service Worker faz cache de todos os ficheiros estáticos na instalação. O F
 `icon` é opcional: ingredientes sem ícone próprio continuam a usar o da categoria.
 `unit` é opcional; valores vazios mantêm a quantidade sem unidade indicada.
 
-### Week
+### Week (`data/cycle`)
 
 ```json
 {
+  "dates": ["2026-12-05", "2026-12-06", "2026-12-08"],
   "days": {
     "0": "rec_abc123",
     "1": null,
     "2": "rec_xyz789"
   },
-  "carried": { "2": "rec_xyz789" }
+  "carried": { "2": "rec_xyz789" },
+  "listGeneratedAt": 1764540000000
 }
 ```
 
+As chaves de `days`/`carried` são índices em `dates`; remover um dia desloca os índices seguintes.
 `carried` marca os dias cuja receita transitou da semana anterior (os ingredientes já devem estar em casa).
+`listGeneratedAt` (ms) fica definido ao gerar a lista e desativa **Propor semana** até fechar a semana.
 
 ### Campos do ciclo semanal
 

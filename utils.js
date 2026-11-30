@@ -402,12 +402,67 @@ function formatWeekRange(date) {
     var start = getWeekStartDate(date);
     var end = new Date(start.getTime());
     end.setDate(end.getDate() + 6);
-    var options = { day: 'numeric', month: 'short' };
-    return start.toLocaleDateString('pt-PT', options) + ' – ' +
+    return formatDateRange(start, end);
+}
+
+function formatDateRange(start, end) {
+    return start.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }) + ' – ' +
         end.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function suggestWeekAssignments(recipes, stats, week, typesByRecipe) {
+/**
+ * Local calendar date as 'YYYY-MM-DD' (no timezone shift).
+ */
+function dateKey(date) {
+    var d = date || new Date();
+    var month = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (month < 10 ? '0' : '') + month + '-' + (day < 10 ? '0' : '') + day;
+}
+
+function parseDateKey(key) {
+    var parts = String(key || '').split('-');
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+}
+
+/**
+ * Consecutive day keys for a planning cycle starting on `start`.
+ */
+function createCycleDates(start, count) {
+    var dates = [];
+    for (var i = 0; i < count; i++) {
+        var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        dates.push(dateKey(d));
+    }
+    return dates;
+}
+
+/**
+ * Adds the day after the last one (or `fallbackDate` when the cycle is empty).
+ */
+function appendCycleDay(dates, fallbackDate) {
+    var list = (dates || []).slice();
+    if (!list.length) return [dateKey(fallbackDate || new Date())];
+    var last = parseDateKey(list[list.length - 1]);
+    list.push(dateKey(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)));
+    return list;
+}
+
+/**
+ * Removes the entry at `idx` from an index-keyed map ({'0': x, '1': y, …})
+ * and shifts later entries down so keys stay aligned with the dates array.
+ */
+function removeDayFromMap(map, idx) {
+    var result = {};
+    Object.keys(map || {}).forEach(function(key) {
+        var i = Number(key);
+        if (i === idx) return;
+        result[String(i > idx ? i - 1 : i)] = map[key];
+    });
+    return result;
+}
+
+function suggestWeekAssignments(recipes, stats, week, typesByRecipe, dayCount) {
     var used = {};
     Object.keys(week || {}).forEach(function(day) {
         if (week[day]) used[week[day]] = true;
@@ -426,7 +481,8 @@ function suggestWeekAssignments(recipes, stats, week, typesByRecipe) {
 
     var assignments = {};
     var lastType = null;
-    for (var day = 0; day < 7 && candidates.length; day++) {
+    var total = typeof dayCount === 'number' ? dayCount : 7;
+    for (var day = 0; day < total && candidates.length; day++) {
         if (week && week[String(day)]) continue;
         var candidateIndex = candidates.findIndex(function(id) {
             return (typesByRecipe[id] || 'vegetariano') !== lastType;
@@ -629,5 +685,5 @@ function countWeekStatuses(entry) {
 
 // CommonJS export (used by Jest tests); no-op in browser
 if (typeof module !== 'undefined') {
-    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, INGREDIENT_UNITS: INGREDIENT_UNITS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, formatIngredientQuantity: formatIngredientQuantity, summarizePurchasesForMonth: summarizePurchasesForMonth, findDuplicateIngredients: findDuplicateIngredients, ingredientUnitsConflict: ingredientUnitsConflict, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, getWeekStartDate: getWeekStartDate, weekDateKey: weekDateKey, formatWeekRange: formatWeekRange, suggestWeekAssignments: suggestWeekAssignments, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, countWeekStatuses: countWeekStatuses };
+    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, INGREDIENT_UNITS: INGREDIENT_UNITS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, formatIngredientQuantity: formatIngredientQuantity, summarizePurchasesForMonth: summarizePurchasesForMonth, findDuplicateIngredients: findDuplicateIngredients, ingredientUnitsConflict: ingredientUnitsConflict, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, getWeekStartDate: getWeekStartDate, weekDateKey: weekDateKey, formatWeekRange: formatWeekRange, formatDateRange: formatDateRange, dateKey: dateKey, parseDateKey: parseDateKey, createCycleDates: createCycleDates, appendCycleDay: appendCycleDay, removeDayFromMap: removeDayFromMap, suggestWeekAssignments: suggestWeekAssignments, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, countWeekStatuses: countWeekStatuses };
 }

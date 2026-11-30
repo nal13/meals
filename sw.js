@@ -1,11 +1,11 @@
 'use strict';
 
-var CACHE = 'mp-v13';
+var CACHE = 'mp-v14';
 var FILES = [
     './index.html',
-    './style.css?v=10',
-    './utils.js?v=10',
-    './script.js?v=10',
+    './style.css?v=11',
+    './utils.js?v=11',
+    './script.js?v=11',
     './manifest.json',
     './icon-192.png',
     './icon-512.png'

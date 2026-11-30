@@ -1603,6 +1603,24 @@ header h1 { font-size: 1.15rem; }
 .day-date { display: block; font-size: .72rem; color: var(--muted); font-weight: 500; }
 .day-card.day-today .day-date { color: var(--accent); }
 .week-summary { font-weight: 700; color: var(--muted); font-size: .9rem; }
+.week-date-label.is-link { cursor: pointer; text-decoration: underline dotted; }
+.week-nav-btn:disabled { opacity: .3; cursor: default; }
+#week-propose-btn:disabled { opacity: .45; cursor: not-allowed; }
+.day-remove-btn { margin-left: auto; width: 26px; height: 26px; font-size: .8rem; color: var(--muted); opacity: .6; }
+.day-remove-btn:hover { opacity: 1; color: var(--danger, #cf222e); }
+.day-add-card {
+    border-style: dashed;
+    box-shadow: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    justify-content: center;
+    align-items: center;
+    min-height: 90px;
+}
+.day-add-card:hover { color: var(--accent); border-color: var(--accent); }
 
 .day-card { transition: border-color .15s, background .15s; }
 .day-card.day-filled { border-color: var(--border); }

@@ -1,12 +1,33 @@
 'use strict';
 
-const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, normalizeIngredientCategory, getIngredientIcon, formatIngredientQuantity, summarizePurchasesForMonth, findDuplicateIngredients, ingredientUnitsConflict, getRecipeFoodType, getEnSynonym, weekdayIndex, getWeekStartDate, weekDateKey, suggestWeekAssignments, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses } = require('../utils');
+const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, normalizeIngredientCategory, getIngredientIcon, formatIngredientQuantity, summarizePurchasesForMonth, findDuplicateIngredients, ingredientUnitsConflict, getRecipeFoodType, getEnSynonym, weekdayIndex, getWeekStartDate, weekDateKey, createCycleDates, parseDateKey, appendCycleDay, removeDayFromMap, suggestWeekAssignments, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses } = require('../utils');
 
 describe('week date helpers', () => {
     test('returns Monday as the start of the week', () => {
         expect(weekDateKey(new Date(2026, 10, 23))).toBe('2026-11-23');
         expect(weekDateKey(new Date(2026, 10, 29))).toBe('2026-11-23');
         expect(getWeekStartDate(new Date(2026, 10, 29)).getDay()).toBe(1);
+    });
+});
+
+describe('flexible cycle days', () => {
+    test('creates consecutive days from the start date across month ends', () => {
+        expect(createCycleDates(new Date(2026, 10, 29), 3)).toEqual(['2026-11-29', '2026-11-30', '2026-12-01']);
+        expect(parseDateKey('2026-12-01').getDate()).toBe(1);
+    });
+
+    test('appends the day after the last one, or the fallback date when empty', () => {
+        expect(appendCycleDay(['2026-12-30', '2026-12-31'])).toEqual(['2026-12-30', '2026-12-31', '2027-01-01']);
+        expect(appendCycleDay([], new Date(2026, 11, 5))).toEqual(['2026-12-05']);
+    });
+
+    test('removing a day shifts later slots so they keep their recipe', () => {
+        expect(removeDayFromMap({ '0': 'a', '1': 'b', '3': 'd' }, 1)).toEqual({ '0': 'a', '2': 'd' });
+    });
+
+    test('suggestions only cover the cycle length', () => {
+        const result = suggestWeekAssignments({ a: { name: 'A' }, b: { name: 'B' }, c: { name: 'C' } }, {}, {}, {}, 2);
+        expect(Object.keys(result)).toEqual(['0', '1']);
     });
 });
 
