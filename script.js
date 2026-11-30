@@ -19,7 +19,7 @@ db.enablePersistence({ synchronizeTabs: true }).catch(function () {});
 // ---- State ------------------------------------------------------------------
 // recipes:     { id: { name, ingredients:[{ingId,qty}], icon } }
 // week:        { '0': recipeId|null, ... }  (0-6 = dias semana)
-// ingredients: { id: { name, categoria } }   — dictionary
+// ingredients: { id: { name, categoria, icon? } }   — dictionary
 // shoppingExtra: [ { id, name, qty } ]  manual additions
 // shoppingDone:  { key: true }          hidden items
 // generatedFromWeek: [ { name, qty, sources } ]  — gerado por botao "Gerar Lista"
@@ -98,7 +98,7 @@ db.collection('data').doc('week').onSnapshot(function(doc) {
 db.collection('data').doc('ingredients').onSnapshot(function(doc) {
     ingredients = (doc.exists && doc.data().dict) ? doc.data().dict : {};
     if (!_loaded.ingredients) { _loaded.ingredients = true; _checkReady(); return; }
-    if (appReady) { renderIngredientsDict(); updateHouseholdBanner(); }
+    if (appReady) { renderIngredientsDict(); renderShoppingList(); renderSemanaExtrasList(); updateHouseholdBanner(); }
 });
 
 db.collection('data').doc('shopping').onSnapshot(function(doc) {
@@ -668,8 +668,8 @@ function getIngCategoriaByName(name) {
 }
 
 function getCatIcon(ingId, ingName) {
-    var cat = ingId ? getIngCategoria(ingId) : getIngCategoriaByName(ingName || '');
-    return CATEGORIA_ICONS[cat] || CATEGORIA_ICONS['Outros'];
+    var ing = ingredients[ingId || getIngByName(ingName)];
+    return getIngredientIcon(ing || { categoria: getIngCategoriaByName(ingName || '') });
 }
 
 function resolveIngNames(ings) {
@@ -1014,7 +1014,7 @@ function renderHouseholdModal() {
         info.className = 'hh-info';
         var nm = document.createElement('div');
         nm.className = 'hh-name';
-        nm.textContent = CATEGORIA_ICONS[ing.categoria] ? CATEGORIA_ICONS[ing.categoria] + ' ' + ing.name : ing.name;
+        nm.textContent = getCatIcon(id, ing.name) + ' ' + ing.name;
         info.appendChild(nm);
         var bar = document.createElement('div');
         bar.className = 'hh-bar';
@@ -1811,7 +1811,7 @@ function renderGerarModal() {
             left.className = 'gerar-ing-left';
             var nm = document.createElement('span');
             nm.className = 'gerar-ing-name';
-            nm.textContent = CATEGORIA_ICONS[getIngCategoria(h.ingId)] + ' ' + h.name;
+            nm.textContent = getCatIcon(h.ingId, h.name) + ' ' + h.name;
             left.appendChild(nm);
             var rec = ingredients[h.ingId].recurring || {};
             var sub = document.createElement('span');
@@ -1953,6 +1953,9 @@ document.getElementById('gerar-aprovar').addEventListener('click', function() {
         .filter(function(item) { return !item.removed; })
         .map(function(item) { return { name: item.name, qty: item.qty, sources: item.sources, key: item.name.trim().toLowerCase(), ingId: item.ingId || null }; })
         .concat(householdBuy);
+    generatedFromWeek.forEach(function(item) {
+        delete shoppingDone[item.key];
+    });
     saveShopping();
     renderShoppingList();
     updateHouseholdBanner();
@@ -2265,6 +2268,38 @@ function buildIngEditRow(id) {
     });
     row.appendChild(catSelect);
 
+    var selectedIcon = ingredients[id].icon || '';
+    var iconField = document.createElement('fieldset');
+    iconField.className = 'ing-icon-field';
+    var iconLegend = document.createElement('legend');
+    iconLegend.textContent = '\u00cdcone do ingrediente';
+    iconField.appendChild(iconLegend);
+    var iconPicker = document.createElement('div');
+    iconPicker.className = 'icon-picker ing-icon-picker';
+    function addIconOption(icon) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'icon-option' + (icon ? '' : ' ing-icon-auto') + (selectedIcon === icon ? ' selected' : '');
+        btn.textContent = icon || 'Autom\u00e1tico';
+        btn.title = icon ? 'Usar ' + icon : 'Usar o \u00edcone da categoria';
+        btn.setAttribute('aria-label', btn.title);
+        btn.setAttribute('aria-pressed', String(selectedIcon === icon));
+        btn.addEventListener('click', function() {
+            selectedIcon = icon;
+            iconPicker.querySelectorAll('button').forEach(function(option) {
+                var selected = option === btn;
+                option.classList.toggle('selected', selected);
+                option.setAttribute('aria-pressed', String(selected));
+            });
+        });
+        iconPicker.appendChild(btn);
+    }
+    addIconOption('');
+    INGREDIENT_ICONS.forEach(function(icon) { addIconOption(icon); });
+    if (selectedIcon && INGREDIENT_ICONS.indexOf(selectedIcon) === -1) addIconOption(selectedIcon);
+    iconField.appendChild(iconPicker);
+    row.appendChild(iconField);
+
     // Usage info (shown inside edit row, spanning cols)
     var usageWrap = document.createElement('div');
     usageWrap.className = 'ing-edit-usage-wrap';
@@ -2291,6 +2326,8 @@ function buildIngEditRow(id) {
         if (conflict) { showToast('Já existe um ingrediente com esse nome.', { type: 'error' }); input.focus(); return; }
         ingredients[id].name = newName;
         ingredients[id].categoria = catSelect.value;
+        if (selectedIcon) ingredients[id].icon = selectedIcon;
+        else delete ingredients[id].icon;
         saveIngredients(ingredients);
         renderIngredientsDict();
     });
@@ -3082,7 +3119,7 @@ function exportData() {
         .sort(function(a,b){ return ingredients[a].name.localeCompare(ingredients[b].name); })
         .forEach(function(id){
             var ing = ingredients[id];
-            var row = ['ingredient', id, ing.name, ing.categoria || '', ''];
+            var row = ['ingredient', id, ing.name, ing.categoria || '', ing.icon || ''];
             for (var m = 0; m < maxIngs * 3; m++) row.push('');
             rows.push(row);
         });
@@ -3188,7 +3225,8 @@ function parseImportCSV(text) {
             result.ingredients.push({
                 id: csvId || null,
                 name: name,
-                categoria: categoriaIdx !== -1 ? (row[categoriaIdx] || '').trim() || null : null
+                categoria: categoriaIdx !== -1 ? (row[categoriaIdx] || '').trim() || null : null,
+                icon: iconIdx !== -1 ? (row[iconIdx] || '').trim() : ''
             });
         } else if (type === 'recipe') {
             var ings = [];
@@ -3237,11 +3275,12 @@ function openImportModal(raw) {
         ingredients: rawIngs.map(function(n) {
             var name = typeof n === 'string' ? n.trim() : String(n.name || '').trim();
             var categoria = (n && typeof n === 'object') ? (n.categoria || null) : null;
+            var icon = (n && typeof n === 'object') ? (n.icon || '') : '';
             var csvId = (n && typeof n === 'object') ? (n.id || null) : null;
             // Match by ID first, then fall back to name
             var existId = (csvId && ingredients[csvId]) ? csvId :
                 (Object.keys(ingredients).find(function(id){ return ingredients[id].name.toLowerCase() === name.toLowerCase(); }) || null);
-            return { id: csvId, name: name, categoria: categoria, isNew: !existId, mappedTo: existId || null, deleted: false };
+            return { id: csvId, name: name, categoria: categoria, icon: icon, isNew: !existId, mappedTo: existId || null, deleted: false };
         }),
         recipes: rawRecipes.map(function(r) {
             return {
@@ -3396,11 +3435,12 @@ document.getElementById('import-confirm').addEventListener('click', function() {
     var ingDictChanged = false;
     importData.ingredients.filter(function(i){ return !i.deleted; }).forEach(function(item) {
         if (item.mappedTo) {
-            // Existing ingredient — apply any name / categoria changes from the CSV
+            // Existing ingredient — apply any name / categoria / icon changes from the CSV
             var existing = ingredients[item.mappedTo];
             if (existing) {
                 if (item.name && existing.name !== item.name) { existing.name = item.name; ingDictChanged = true; }
                 if (item.categoria && existing.categoria !== item.categoria) { existing.categoria = item.categoria; ingDictChanged = true; }
+                if (item.icon && existing.icon !== item.icon) { existing.icon = item.icon; ingDictChanged = true; }
             }
             return;
         }
@@ -3410,6 +3450,7 @@ document.getElementById('import-confirm').addEventListener('click', function() {
             var newId = (item.id && !ingredients[item.id]) ? item.id : slugId(item.name, Object.keys(ingredients));
             var newIng = { name: item.name };
             if (item.categoria) newIng.categoria = item.categoria;
+            if (item.icon) newIng.icon = item.icon;
             ingredients[newId] = newIng;
             item.mappedTo = newId; // so getIngId() can resolve it immediately
             count.ing++;
@@ -3553,11 +3594,12 @@ function deduplicateAndFixIconsSilent() { _runDedup(true); }
 function autoCategorizeIngredients() {
     var changed = false;
     Object.keys(ingredients).forEach(function(id) {
-        if (!ingredients[id].categoria) {
-            ingredients[id].categoria = autoAssignCategoria(ingredients[id].name);
-            changed = true;
-        } else if (ingredients[id].categoria === 'Outros' && autoAssignCategoria(ingredients[id].name) === 'Casa e Higiene') {
-            ingredients[id].categoria = 'Casa e Higiene';
+        var categoria = normalizeIngredientCategory(ingredients[id].categoria, ingredients[id].name);
+        if (categoria === 'Outros' && autoAssignCategoria(ingredients[id].name) === 'Casa e Higiene') {
+            categoria = 'Casa e Higiene';
+        }
+        if (ingredients[id].categoria !== categoria) {
+            ingredients[id].categoria = categoria;
             changed = true;
         }
     });

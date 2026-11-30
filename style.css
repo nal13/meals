@@ -845,6 +845,10 @@ h2 {
 }
 .icon-option:hover { background: var(--bg); }
 .icon-option.selected { border-color: var(--accent); background: var(--accent-light, #e8f4fd); }
+.ing-icon-field { border: 0; min-width: 0; }
+.ing-icon-field legend { font-size: .8rem; font-weight: 600; margin-bottom: .3rem; }
+.ing-icon-picker .icon-option { min-width: 44px; min-height: 44px; }
+.ing-icon-picker .ing-icon-auto { font-size: .8rem; padding: .3rem .5rem; }
 .view-recipe-icon { font-size: 3rem; text-align: center; display: block; margin-bottom: .75rem; }
 
 .modal-overlay {

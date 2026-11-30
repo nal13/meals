@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propostas — A semana do Planeador de Refeições</title>
+<style>
+:root{
+  --bg:#f6f8fa;--sf:#fff;--bd:#d0d7de;--bdl:#eaecef;--tx:#1f2328;--mu:#656d76;
+  --ac:#0969da;--acl:#ddf4ff;--gr:#1a7f37;--grl:#dafbe1;--rd:#cf222e;--rdl:#ffebe9;
+  --or:#bc4c00;--orl:#fff1e5;--pu:#8250df;--pul:#fbefff;--yl:#9a6700;--yll:#fff8c5;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+.hero{background:linear-gradient(135deg,#0969da,#8250df);color:#fff;padding:3rem 1.5rem 2.5rem;text-align:center}
+.hero h1{margin:0 0 .4rem;font-size:2.1rem}
+.hero p{margin:0 auto;max-width:720px;opacity:.92}
+.cycle{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap;margin-top:1.4rem}
+.cycle span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:.35rem .8rem;border-radius:99px;font-size:.9rem}
+.cycle b{opacity:.6;align-self:center}
+nav.toc{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--bd);display:flex;gap:.25rem;overflow-x:auto;padding:.5rem 1rem}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--tx);font-size:.85rem;padding:.3rem .7rem;border-radius:99px}
+nav.toc a:hover{background:var(--acl);color:var(--ac)}
+main{max-width:1150px;margin:0 auto;padding:1.5rem 1rem 4rem}
+section{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:1.6rem;margin:1.8rem 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+section>h2{margin:0 0 .2rem;font-size:1.45rem;display:flex;align-items:center;gap:.5rem}
+.num{background:var(--ac);color:#fff;border-radius:50%;width:1.8rem;height:1.8rem;display:inline-flex;align-items:center;justify-content:center;font-size:.95rem;flex:none}
+.pain{background:var(--rdl);border-left:4px solid var(--rd);padding:.6rem .9rem;border-radius:6px;margin:.8rem 0 1.2rem;font-size:.95rem}
+.pain b{color:var(--rd)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:2rem;align-items:start}
+.grid.rev{grid-template-columns:330px minmax(0,1fr)}
+@media(max-width:860px){.grid,.grid.rev{grid-template-columns:1fr}.phone{margin:0 auto}}
+h3{margin:1.1rem 0 .4rem;font-size:1.05rem}
+ul.ideas{padding-left:0;list-style:none;margin:0}
+ul.ideas li{padding:.55rem .7rem;border:1px solid var(--bdl);border-radius:8px;margin-bottom:.5rem;background:#fcfcfd}
+ul.ideas li b{display:block}
+ul.ideas li small{color:var(--mu)}
+.tag{display:inline-block;font-size:.7rem;font-weight:600;padding:.05rem .45rem;border-radius:99px;margin-left:.3rem;vertical-align:middle}
+.t-easy{background:var(--grl);color:var(--gr)}
+.t-mid{background:var(--yll);color:var(--yl)}
+.t-big{background:var(--orl);color:var(--or)}
+.why{background:var(--acl);border-radius:8px;padding:.7rem .9rem;font-size:.9rem;margin-top:1rem}
+.why b{color:var(--ac)}
+
+/* phone mockups */
+.phone{width:330px;border:10px solid #1f2328;border-radius:34px;background:var(--bg);overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.18);font-size:13px}
+.ph-top{background:#fff;border-bottom:1px solid var(--bd);padding:.65rem .9rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.ph-top small{font-weight:400;color:var(--mu)}
+.ph-body{padding:.7rem;min-height:420px}
+.ph-tabs{display:flex;border-top:1px solid var(--bd);background:#fff}
+.ph-tabs div{flex:1;text-align:center;padding:.45rem 0;font-size:11px;color:var(--mu)}
+.ph-tabs div.on{color:var(--ac);font-weight:600}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);font-weight:600;margin:.7rem 0 .35rem;display:flex;justify-content:space-between}
+.lbl:first-child{margin-top:0}
+.card{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:.5rem .6rem;margin-bottom:.35rem;display:flex;align-items:center;gap:.5rem}
+.card .ic{font-size:18px}
+.card .nm{flex:1}
+.card .nm small{display:block;color:var(--mu);font-size:11px}
+.chip{display:inline-block;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:.18rem .55rem;font-size:11.5px;margin:0 .2rem .3rem 0}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chip.gr{background:var(--grl);border-color:#a8e0b5;color:var(--gr)}
+.chip.or{background:var(--orl);border-color:#ffc49b;color:var(--or)}
+.chip.pu{background:var(--pul);border-color:#e0c3ff;color:var(--pu)}
+.btn{display:block;text-align:center;background:var(--ac);color:#fff;border-radius:8px;padding:.55rem;font-weight:600;margin-top:.6rem}
+.btn.ghost{background:#fff;color:var(--ac);border:1px solid var(--ac)}
+.btn.gr{background:var(--gr)}
+.chk{width:18px;height:18px;border:2px solid var(--bd);border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+.chk.on{background:var(--gr);border-color:var(--gr)}
+.done .nm{text-decoration:line-through;color:var(--mu)}
+.pill{font-size:10.5px;padding:.05rem .4rem;border-radius:99px;font-weight:600}
+.p-gr{background:var(--grl);color:var(--gr)}
+.p-or{background:var(--orl);color:var(--or)}
+.p-ac{background:var(--acl);color:var(--ac)}
+.p-mu{background:var(--bdl);color:var(--mu)}
+.p-pu{background:var(--pul);color:var(--pu)}
+.p-rd{background:var(--rdl);color:var(--rd)}
+.seg{display:flex;background:var(--bdl);border-radius:8px;padding:2px;margin-bottom:.6rem}
+.seg div{flex:1;text-align:center;padding:.3rem;border-radius:6px;font-size:11.5px;color:var(--mu)}
+.seg div.on{background:#fff;color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.banner{border-radius:8px;padding:.5rem .6rem;font-size:12px;margin-bottom:.5rem}
+.b-ac{background:var(--acl);color:#0a3069}
+.b-or{background:var(--orl);color:#762c00}
+.b-gr{background:var(--grl);color:#044f1e}
+.b-pu{background:var(--pul);color:#512a97}
+.av{width:20px;height:20px;border-radius:50%;color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.av.n{background:var(--ac)}.av.a{background:var(--pu)}
+.day{display:flex;gap:.5rem;align-items:center;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:.45rem .6rem;margin-bottom:.3rem}
+.day .d{width:34px;font-weight:700;color:var(--mu);font-size:11.5px}
+.day .nm{flex:1}
+.day.sug{border-style:dashed;border-color:var(--pu);background:var(--pul)}
+.swap{font-size:11px;color:var(--pu)}
+.bar{height:6px;border-radius:3px;background:var(--bdl);overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--or)}
+.bar i.g{background:var(--gr)}
+
+/* roadmap */
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+@media(max-width:860px){.phases{grid-template-columns:1fr}}
+.phase{border:1px solid var(--bd);border-radius:10px;padding:1rem;background:#fcfcfd}
+.phase h3{margin-top:0}
+.phase ol{padding-left:1.1rem;margin:.3rem 0 0}
+.phase li{margin-bottom:.35rem;font-size:.92rem}
+.phase.p1{border-top:4px solid var(--gr)}
+.phase.p2{border-top:4px solid var(--yl)}
+.phase.p3{border-top:4px solid var(--or)}
+table.dm{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:.5rem}
+table.dm th,table.dm td{border:1px solid var(--bdl);padding:.45rem .6rem;text-align:left;vertical-align:top}
+table.dm th{background:var(--bg)}
+code{background:var(--bdl);padding:.05rem .35rem;border-radius:4px;font-size:.85em}
+.principle{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:1rem}
+.principle div{background:var(--bg);border-radius:8px;padding:.8rem;font-size:.9rem}
+.principle b{display:block;margin-bottom:.2rem}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🍽️ A app ao longo da semana</h1>
+  <p>Propostas para reduzir o esforço de organização e acompanhar o ciclo real da casa: decidir o que se come, verificar o que falta, comprar em conjunto e aprender com o que aconteceu.</p>
+  <div class="cycle">
+    <span>🗓️ Planear</span><b>→</b><span>🏠 Verificar em casa</span><b>→</b><span>🛒 Comprar a dois</span><b>→</b><span>🍳 Cozinhar</span><b>→</b><span>📈 Aprender</span><b>↺</b>
+  </div>
+</div>
+
+<nav class="toc">
+  <a href="#principios">Princípios</a>
+  <a href="#p1">1 · Receitas sem esforço</a>
+  <a href="#p2">2 · Quicklist da semana</a>
+  <a href="#p3">3 · Verificar em casa</a>
+  <a href="#p4">4 · Artigos de casa</a>
+  <a href="#p5">5 · Compras a dois</a>
+  <a href="#p6">6 · Aprender com a semana</a>
+  <a href="#plano">Plano de implementação</a>
+</nav>
+
+<main>
+
+<section id="principios">
+  <h2>🧭 Ideia central</h2>
+  <p style="margin:.3rem 0 0">Estes problemas têm uma origem comum: hoje a app espera que <b>vocês</b> organizem os dados. A proposta é que seja a app a organizá-los com base no <b>que vocês fazem</b>: o que cozinham, compram, retiram da lista e marcam como comprado.</p>
+  <div class="principle">
+    <div><b>🪶 Zero organização manual</b>As categorias, os favoritos e o arquivo são calculados automaticamente. Podem ser corrigidos, mas nunca são obrigatórios.</div>
+    <div><b>🗄️ Nada se perde</b>As receitas raras não são apagadas: passam para o arquivo e continuam disponíveis na pesquisa.</div>
+    <div><b>👆 Um toque por decisão</b>Cada passo semanal deve resolver-se com toques rápidos, sem formulários.</div>
+    <div><b>📚 O histórico como motor</b>O registo semanal, que já existe, passa a alimentar sugestões, favoritos e lembretes.</div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section id="p1">
+  <h2><span class="num">1</span> Receitas e ingredientes organizados sozinhos</h2>
+  <div class="pain"><b>Dor:</b> organizar receitas e ingredientes dá trabalho. Há 6 ou 7 refeições habituais misturadas com dezenas de receitas que quase nunca se fazem, mas que não querem apagar.</div>
+  <div class="grid">
+    <div>
+      <h3>A. Três níveis automáticos de receitas</h3>
+      <ul class="ideas">
+        <li><b>⭐ Habituais</b><small>Feitas 3 ou mais vezes nas últimas 8 semanas, calculadas a partir do histórico. Aparecem sempre primeiro.</small></li>
+        <li><b>🔄 Às vezes</b><small>Feitas pelo menos uma vez nos últimos 6 meses.</small></li>
+        <li><b>🗄️ Arquivo</b><small>Não são feitas há mais de 6 meses, ou nunca foram feitas. Ficam escondidas nas listas, mas a <b>pesquisa encontra-as sempre</b>. Quando voltam a ser cozinhadas, saem automaticamente do arquivo.</small></li>
+        <li><b>📌 Fixar ou arquivar manualmente</b><small>Um toque longo permite corrigir o nível. Por exemplo: “o bacalhau à Brás é habitual, mesmo que este mês não o tenhamos feito”.</small></li>
+      </ul>
+      <h3>B. Ingredientes sem trabalho</h3>
+      <ul class="ideas">
+        <li><b>📥 Caixa “Por arrumar”</b><span class="tag t-easy">fácil</span><small>Os ingredientes em <code>Outros</code> ou sem categoria aparecem num pequeno cartão com sugestões rápidas, como <span class="chip">🥦 Legumes</span><span class="chip">🧴 Casa</span>. Basta um toque por ingrediente, quando houver disposição.</small></li>
+        <li><b>🔗 Detetar duplicados</b><span class="tag t-mid">médio</span><small>“cebola” e “cebolas”, ou “tomate pelado” e “tomate pelado lata”, aparecem como sugestões de fusão. Ao fundir, as receitas são atualizadas automaticamente através do <code>ingId</code>.</small></li>
+        <li><b>✍️ Receita rápida</b><span class="tag t-easy">fácil</span><small>Criar uma receita só com o nome, como “Francesinha”, e completar os ingredientes depois. Fica marcada como <span class="pill p-or">rascunho</span> até ter ingredientes.</small></li>
+      </ul>
+      <div class="why"><b>Porquê:</b> o arquivo resolve o receio de perder receitas sem as manter sempre visíveis. Os níveis são calculados automaticamente, por isso não precisam de ser mantidos à mão.</div>
+    </div>
+    <div class="phone">
+      <div class="ph-top">📖 Receitas <small>42 receitas</small></div>
+      <div class="ph-body">
+        <div class="seg"><div class="on">⭐ Habituais 7</div><div>🔄 Às vezes 12</div><div>🗄️ Arquivo 23</div></div>
+        <div class="banner b-or">📥 <b>5 ingredientes por arrumar</b> · <u>arrumar agora</u></div>
+        <div class="card"><span class="ic">🍝</span><div class="nm">Esparguete à bolonhesa<small>6× nas últimas 8 semanas</small></div><span class="pill p-gr">há 5 dias</span></div>
+        <div class="card"><span class="ic">🍗</span><div class="nm">Frango no forno<small>5× nas últimas 8 semanas</small></div><span class="pill p-mu">há 9 dias</span></div>
+        <div class="card"><span class="ic">🐟</span><div class="nm">Salmão com legumes<small>4× nas últimas 8 semanas</small></div><span class="pill p-or">há 3 sem</span></div>
+        <div class="card"><span class="ic">🌯</span><div class="nm">Wraps de frango<small>4× nas últimas 8 semanas</small></div><span class="pill p-mu">há 2 sem</span></div>
+        <div class="card"><span class="ic">🍲</span><div class="nm">Bacalhau à Brás <span class="pill p-ac">📌</span><small>fixada manualmente</small></div><span class="pill p-or">há 6 sem</span></div>
+        <div class="card"><span class="ic">🍔</span><div class="nm">Hambúrgueres caseiros<small>3× nas últimas 8 semanas</small></div><span class="pill p-mu">há 10 dias</span></div>
+        <div class="card"><span class="ic">🍳</span><div class="nm">Francesinha <span class="pill p-or">rascunho</span><small>sem ingredientes</small></div></div>
+      </div>
+      <div class="ph-tabs"><div>🗓️ Semana</div><div>🛒 Lista</div><div class="on">📖 Receitas</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="p2">
+  <h2><span class="num">2</span> Quicklist: planear a semana em 30 segundos</h2>
+  <div class="pain"><b>Dor:</b> escolher receitas a partir da lista completa é lento, porque a maior parte delas raramente se faz.</div>
+  <div class="grid rev">
+    <div class="phone">
+      <div class="ph-top">🗓️ Semana <small>27 out – 2 nov</small></div>
+      <div class="ph-body">
+        <div class="banner b-pu">✨ <b>Proposta para esta semana</b> — com base nas vossas habituais e evitando o que comeram na semana passada.</div>
+        <div class="day"><span class="d">SEG</span><span class="ic">🐟</span><span class="nm">Salmão com legumes</span><span class="pill p-gr">✓</span></div>
+        <div class="day sug"><span class="d">TER</span><span class="ic">🍲</span><span class="nm">Bacalhau à Brás</span><span class="swap">🔀</span></div>
+        <div class="day sug"><span class="d">QUA</span><span class="ic">🌯</span><span class="nm">Wraps de frango</span><span class="swap">🔀</span></div>
+        <div class="day"><span class="d">QUI</span><span class="nm" style="color:var(--mu)">— sem refeição —</span></div>
+        <div class="day sug"><span class="d">SEX</span><span class="ic">🍔</span><span class="nm">Hambúrgueres</span><span class="swap">🔀</span></div>
+        <div class="lbl" style="margin-top:.8rem">Toque rápido · habituais</div>
+        <div>
+          <span class="chip">🍝 Bolonhesa</span><span class="chip">🍗 Frango forno</span><span class="chip">🐟 Salmão</span><span class="chip">🌯 Wraps</span><span class="chip">🍲 Brás</span><span class="chip">🍔 Hambúrguer</span><span class="chip">🥘 Caril</span><span class="chip pu">🔍 todas…</span>
+        </div>
+        <div class="lbl">Ou</div>
+        <span class="chip">↩️ Repetir semana passada</span><span class="chip">🧊 Usar sobras (2)</span>
+        <div class="btn">Aceitar proposta (3)</div>
+      </div>
+      <div class="ph-tabs"><div class="on">🗓️ Semana</div><div>🛒 Lista</div><div>📖 Receitas</div></div>
+    </div>
+    <div>
+      <h3>Três formas rápidas de preencher a semana</h3>
+      <ul class="ideas">
+        <li><b>⚡ Chips de habituais no topo</b><span class="tag t-easy">fácil</span><small>Os 6 a 8 pratos habituais ficam sempre visíveis. Basta tocar num chip e depois no dia, ou arrastar o chip para o dia. O seletor completo só aparece quando tocam em “todas…”.</small></li>
+        <li><b>✨ Propor semana</b><span class="tag t-mid">médio</span><small>Preenche os dias vazios com habituais que <b>não foram feitas há mais tempo</b>, alternando peixe, carne e vegetariano. As propostas aparecem a tracejado: tocam em 🔀 para trocar e em “Aceitar” para confirmar. Os dias sem refeição continuam a ser normais.</small></li>
+        <li><b>↩️ Repetir semana passada</b><span class="tag t-easy">fácil</span><small>Copia a última semana guardada no histórico. Também é útil para repor uma semana que correu bem.</small></li>
+        <li><b>🎲 “Surpreende-me” com o arquivo</b><span class="tag t-easy">fácil</span><small>Uma vez por semana, pode surgir uma sugestão discreta: “Há 5 meses que não fazem <i>Lasanha</i>. Querem pô-la na sexta?”. Assim, as receitas arquivadas voltam a ter uso, sem ocuparem espaço no dia a dia.</small></li>
+      </ul>
+      <div class="why"><b>Porquê:</b> a quicklist não depende da lista completa, mas das <b>habituais</b> calculadas na proposta 1. Com 6 ou 7 refeições recorrentes, os chips cobrem a maior parte das semanas.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="p3">
+  <h2><span class="num">3</span> “Gerar lista”: verificar a casa por divisão</h2>
+  <div class="pain"><b>Hoje:</b> a revisão já funciona, porque vocês verificam a casa e removem o que já têm. A melhoria proposta é tornar esse passo mais rápido e fazer a app lembrar-se das decisões.</div>
+  <div class="grid">
+    <div>
+      <ul class="ideas">
+        <li><b>🏠 Revisão organizada por divisão da casa</b><span class="tag t-mid">médio</span><small>Durante a verificação em casa, a lista deve seguir o percurso pela casa, e não os corredores do supermercado: <span class="chip">🧊 Frigorífico</span><span class="chip">🥫 Despensa</span><span class="chip">❄️ Congelador</span><span class="chip">🧴 Casa de banho</span>. A divisão é inferida pela categoria do ingrediente. Depois de confirmar, a lista de compras volta a ser organizada pelas secções do supermercado.</small></li>
+        <li><b>👆 Tocar para marcar “já temos”, sem apagar</b><span class="tag t-easy">fácil</span><small>Os itens ficam riscados em vez de desaparecerem, por isso um engano desfaz-se com outro toque. Um contador mostra quantos itens faltam verificar.</small></li>
+        <li><b>🧠 “Costumam ter”</b><span class="tag t-mid">médio</span><small>Se removerem sempre o sal, o azeite ou o alho, a app passa a mostrá-los <b>já desmarcados</b> e com o rótulo <span class="pill p-pu">costumam ter</span>. Basta confirmar com um olhar.</small></li>
+        <li><b>➗ Quantidade parcial</b><span class="tag t-easy">fácil</span><small>Para casos como “temos 2 cebolas, mas precisamos de 5”, um botão “−” rápido ajusta para 3.</small></li>
+      </ul>
+      <div class="why"><b>Porquê:</b> o percurso pela casa passa a corresponder à ordem do ecrã, e os itens que têm quase sempre em casa deixam de dar trabalho.</div>
+    </div>
+    <div class="phone">
+      <div class="ph-top">✅ Rever lista <small>12 de 31 verificados</small></div>
+      <div class="ph-body">
+        <div class="seg"><div class="on">🧊 Frigorífico</div><div>🥫 Despensa</div><div>❄️ Cong.</div><div>🧴 Casa</div></div>
+        <div class="lbl">🧊 Frigorífico <span>4/9</span></div>
+        <div class="card"><span class="chk"></span><div class="nm">Leite<small>2 L · extras</small></div></div>
+        <div class="card done"><span class="chk on">✓</span><div class="nm">Manteiga<small>já temos</small></div></div>
+        <div class="card"><span class="chk"></span><div class="nm">Natas<small>200 ml · Bacalhau à Brás</small></div></div>
+        <div class="card"><span class="chk"></span><div class="nm">Cebola<small>5 un · 3 receitas</small></div><span class="pill p-mu">− 3 +</span></div>
+        <div class="card done"><span class="chk on">✓</span><div class="nm">Alho <span class="pill p-pu">costumam ter</span></div></div>
+        <div class="card done"><span class="chk on">✓</span><div class="nm">Ovos <span class="pill p-pu">costumam ter</span></div></div>
+        <div class="lbl">🥫 Despensa <span>8/14</span></div>
+        <div class="card done"><span class="chk on">✓</span><div class="nm">Azeite <span class="pill p-pu">costumam ter</span></div></div>
+        <div class="card"><span class="chk"></span><div class="nm">Esparguete<small>500 g · Bolonhesa</small></div></div>
+        <div class="btn gr">Confirmar lista (19 itens)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="p4">
+  <h2><span class="num">4</span> Artigos de casa: papel higiénico, guardanapos, detergente…</h2>
+  <div class="pain"><b>Dor:</b> são compras recorrentes, mas não pertencem a nenhuma receita. Também não faz sentido selecioná-las todas as semanas, por isso acabam esquecidas.</div>
+  <div class="grid rev">
+    <div class="phone">
+      <div class="ph-top">🏠 Artigos de casa <small>14 artigos</small></div>
+      <div class="ph-body">
+        <div class="banner b-or">⏰ <b>3 artigos a verificar</b> antes de gerar a lista</div>
+        <div class="lbl">A verificar agora</div>
+        <div class="card"><span class="ic">🧻</span><div class="nm">Papel higiénico<small>costuma durar ~3 sem · última compra há 3 sem</small><div class="bar"><i style="width:100%"></i></div></div></div>
+        <div style="display:flex;gap:.3rem;margin:-.1rem 0 .5rem"><span class="chip gr" style="flex:1;text-align:center">✓ Ainda temos</span><span class="chip or" style="flex:1;text-align:center">🛒 Comprar</span></div>
+        <div class="card"><span class="ic">🧼</span><div class="nm">Detergente loiça<small>~4 sem · comprado há 4 sem</small><div class="bar"><i style="width:95%"></i></div></div></div>
+        <div class="card"><span class="ic">🗑️</span><div class="nm">Sacos do lixo<small>~6 sem · comprado há 5 sem</small><div class="bar"><i style="width:85%"></i></div></div></div>
+        <div class="lbl">Em dia</div>
+        <div class="card"><span class="ic">🧽</span><div class="nm">Esponjas<small>próxima verificação ~2 sem</small><div class="bar"><i class="g" style="width:40%"></i></div></div></div>
+        <div class="card"><span class="ic">🍽️</span><div class="nm">Guardanapos<small>próxima verificação ~3 sem</small><div class="bar"><i class="g" style="width:25%"></i></div></div></div>
+        <div class="card"><span class="ic">🧴</span><div class="nm">Gel de banho<small>próxima verificação ~4 sem</small><div class="bar"><i class="g" style="width:15%"></i></div></div></div>
+        <div class="btn ghost">⚠️ Está a acabar…</div>
+      </div>
+      <div class="ph-tabs"><div>🗓️ Semana</div><div class="on">🛒 Lista</div><div>📖 Receitas</div></div>
+    </div>
+    <div>
+      <h3>Um catálogo de artigos de casa que se lembra por vocês</h3>
+      <ul class="ideas">
+        <li><b>📋 Catálogo próprio</b><span class="tag t-easy">fácil</span><small>São ingredientes com a categoria nova <code>🧴 Casa e Higiene</code> e a opção <code>recorrente</code>. Não pertencem a receitas nem a extras e ficam numa área própria dentro da Lista.</small></li>
+        <li><b>⏰ Lembrar só quando é preciso</b><span class="tag t-mid">médio</span><small>Cada artigo tem um intervalo inicial de verificação, por exemplo 3 semanas. Ao gerar a lista, aparecem apenas os artigos “em risco”, com dois botões: <span class="chip gr">✓ Ainda temos</span> adia a próxima verificação; <span class="chip or">🛒 Comprar</span> acrescenta o artigo à lista.</small></li>
+        <li><b>📈 Intervalo aprendido</b><span class="tag t-mid">médio</span><small>Cada vez que marcam “comprado”, a app guarda a data e ajusta o intervalo à média real. O papel higiénico, por exemplo, deixa de ser verificado de 3 em 3 semanas e passa para o intervalo observado, como 18 dias.</small></li>
+        <li><b>⚠️ “Está a acabar…”</b><span class="tag t-easy">fácil</span><small>Um botão sempre disponível para quem está em casa e repara que falta algo: dois toques e o artigo vai para a lista atual, sem esperar pela próxima geração.</small></li>
+      </ul>
+      <div class="why"><b>Porquê:</b> não é preciso escolher os artigos todas as semanas nem tentar lembrar-se deles. A app pergunta apenas pelos 2 ou 3 que estão perto de acabar.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="p5">
+  <h2><span class="num">5</span> Compras a dois</h2>
+  <div class="pain"><b>Base atual:</b> o Firebase já sincroniza tudo em tempo real. Falta saber <b>quem</b> fez cada alteração e comunicar durante as compras.</div>
+  <div class="grid">
+    <div>
+      <ul class="ideas">
+        <li><b>👤 “Quem és tu?” por dispositivo</b><span class="tag t-easy">fácil</span><small>Na primeira utilização, cada telemóvel escolhe um nome e uma cor, guardados localmente, sem login. As ações passam a mostrar um avatar: quem riscou um item e quem acrescentou outro.</small></li>
+        <li><b>🛒 Modo compras</b><span class="tag t-mid">médio</span><small>Um botão “Estou no super” mostra ao outro dispositivo que alguém está a fazer compras. Em casa, aparece “🟢 Nuno está no Continente”. O ecrã fica ativo, a lista usa letras maiores e é organizada por secções do supermercado.</small></li>
+        <li><b>🔔 Pedidos de última hora</b><span class="tag t-mid">médio</span><small>Quando alguém em casa acrescenta um item durante o modo compras, esse item aparece <b>no topo</b> com o rótulo <span class="pill p-pu">novo · Ana</span>, acompanhado de vibração e toast. Assim, não fica escondido no meio da lista.</small></li>
+        <li><b>✂️ Dividir a lista</b><span class="tag t-mid">médio</span><small>Quando vão os dois: “Eu faço frescos e talho, tu mercearia e casa”. Cada pessoa vê primeiro as suas secções e acompanha o progresso da outra.</small></li>
+        <li><b>💬 Nota e “não havia”</b><span class="tag t-easy">fácil</span><small>Cada item pode ter uma nota curta, como “da marca branca” ou “se não houver, curgete”. O estado <span class="pill p-rd">não havia</span> passa o item para a próxima lista em vez de o perder.</small></li>
+      </ul>
+    </div>
+    <div class="phone">
+      <div class="ph-top">🛒 Lista <small><span class="av n">N</span> no super · 🟢</small></div>
+      <div class="ph-body">
+        <div class="banner b-pu">🔔 <b>Ana</b> acrescentou <b>Iogurtes</b> há 1 min</div>
+        <div class="card" style="border-color:var(--pu)"><span class="chk"></span><div class="nm">Iogurtes naturais<small>“os grandes, não os pack de 4”</small></div><span class="pill p-pu">novo · <span class="av a" style="width:14px;height:14px;font-size:8px">A</span></span></div>
+        <div class="seg" style="margin-top:.5rem"><div class="on"><span class="av n" style="width:14px;height:14px;font-size:8px">N</span> As minhas</div><div><span class="av a" style="width:14px;height:14px;font-size:8px">A</span> Ana · 6/11</div><div>Todas</div></div>
+        <div class="lbl">🥦 Frescos <span>3/5</span></div>
+        <div class="card done"><span class="chk on">✓</span><div class="nm">Cebola<small>5 un</small></div><span class="av n">N</span></div>
+        <div class="card done"><span class="chk on">✓</span><div class="nm">Brócolos</div><span class="av n">N</span></div>
+        <div class="card"><span class="chk"></span><div class="nm">Courgette<small>2 un · “se não houver, beringela”</small></div></div>
+        <div class="card"><span class="chk" style="border-color:var(--rd)"></span><div class="nm">Coentros</div><span class="pill p-rd">não havia</span></div>
+        <div class="lbl">🥩 Talho e peixaria <span>1/3</span></div>
+        <div class="card done"><span class="chk on">✓</span><div class="nm">Peito de frango<small>800 g</small></div><span class="av n">N</span></div>
+        <div class="card"><span class="chk"></span><div class="nm">Salmão<small>4 postas</small></div></div>
+        <div class="card"><span class="chk"></span><div class="nm">Carne picada<small>500 g</small></div></div>
+      </div>
+      <div class="ph-tabs"><div>🗓️ Semana</div><div class="on">🛒 Lista</div><div>📖 Receitas</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="p6">
+  <h2><span class="num">6</span> Aprender com a semana</h2>
+  <div class="pain"><b>Dor:</b> o histórico guarda o que foi planeado, não o que foi realmente feito. Por isso, não ajuda a decidir a semana seguinte.</div>
+  <div class="grid rev">
+    <div class="phone">
+      <div class="ph-top">📈 Fecho da semana <small>20 – 26 out</small></div>
+      <div class="ph-body">
+        <div class="banner b-ac">Domingo à noite · <b>Como correu a semana?</b> Toquem no que <b>não</b> foi feito.</div>
+        <div class="day"><span class="d">SEG</span><span class="ic">🍝</span><span class="nm">Bolonhesa</span><span class="pill p-gr">✓ feito</span></div>
+        <div class="day"><span class="d">TER</span><span class="ic">🍗</span><span class="nm">Frango no forno</span><span class="pill p-gr">✓ feito</span></div>
+        <div class="day"><span class="d">QUA</span><span class="ic">🥘</span><span class="nm">Caril de grão</span><span class="pill p-rd">✗ não</span></div>
+        <div class="day"><span class="d">QUI</span><span class="ic">🌯</span><span class="nm">Wraps</span><span class="pill p-gr">✓ feito</span></div>
+        <div class="day"><span class="d">SEX</span><span class="ic">🍕</span><span class="nm">Pizza caseira</span><span class="pill p-or">🛵 pedimos fora</span></div>
+        <div class="lbl" style="margin-top:.8rem">E agora?</div>
+        <div class="card" style="border-color:var(--pu);background:var(--pul)"><span class="ic">🥘</span><div class="nm"><b>Caril de grão</b> passa para a próxima semana?<small>Os ingredientes já foram comprados</small></div></div>
+        <div style="display:flex;gap:.3rem"><span class="chip gr" style="flex:1;text-align:center">↪️ Sim, levar</span><span class="chip" style="flex:1;text-align:center">Não</span></div>
+        <div class="banner b-gr" style="margin-top:.4rem">💡 A pizza caseira ficou por fazer 3 vezes seguidas. <u>Mover para “Às vezes”?</u></div>
+        <div class="btn">Registar semana</div>
+      </div>
+      <div class="ph-tabs"><div class="on">🗓️ Semana</div><div>🛒 Lista</div><div>📖 Receitas</div></div>
+    </div>
+    <div>
+      <h3>Um fecho de semana em 10 segundos</h3>
+      <ul class="ideas">
+        <li><b>✓ / ✗ / 🛵 por dia</b><span class="tag t-easy">fácil</span><small>Integrado no botão atual “Limpar e Registar”. Tudo começa marcado como “feito”, por isso só é preciso tocar nas exceções. O resultado fica guardado no snapshot do histórico.</small></li>
+        <li><b>↪️ Transitar o que não foi feito</b><span class="tag t-easy">fácil</span><small>Uma receita que não foi feita tem os ingredientes provavelmente em casa. A app propõe passá-la para a próxima semana e marcar esses ingredientes como <span class="pill p-pu">já temos</span> na próxima geração da lista.</small></li>
+        <li><b>🎯 Alimentar os níveis e as sugestões</b><span class="tag t-mid">médio</span><small>Só as refeições <b>feitas</b> contam para as habituais. Uma receita planeada e não cumprida várias vezes é sugerida para descer de nível. Assim, a quicklist reflete o que fazem na prática, e não o que gostariam de fazer.</small></li>
+        <li><b>📊 Resumo leve</b><span class="tag t-easy">fácil</span><small>Uma linha no histórico: “Este mês: 14 refeições em casa · 3 pedidas fora · peixe 4×”. Serve como contexto, sem transformar a app numa ferramenta de análise.</small></li>
+        <li><b>🧾 Itens “não havia” e artigos de casa</b><span class="tag t-easy">fácil</span><small>Os itens que não estavam disponíveis voltam para a lista seguinte. As compras de artigos de casa atualizam o intervalo da proposta 4.</small></li>
+      </ul>
+      <div class="why"><b>Porquê:</b> é este passo que fecha o ciclo e torna as habituais, a quicklist e os artigos de casa mais úteis com o tempo, sem trabalho manual.</div>
+    </div>
+  </div>
+</section>
+
+<!-- plano -->
+<section id="plano">
+  <h2>🚀 Plano de implementação</h2>
+  <p style="margin:.3rem 0 1rem;color:var(--mu)">Organizado por ordem de valor e dependências. Cada fase já melhora a semana por si só.</p>
+  <div class="phases">
+    <div class="phase p1">
+      <h3>Fase 1 · Alívio imediato</h3>
+      <ol>
+        <li>Níveis Habituais / Às vezes / Arquivo, calculados a partir do histórico (1A)</li>
+        <li>Chips de habituais na Semana e “Repetir semana passada” (2)</li>
+        <li>Revisão com toque para “já temos”, sem apagar (3)</li>
+        <li>Categoria <code>Casa e Higiene</code> e botão “Está a acabar…” (4)</li>
+        <li>Fecho da semana com ✓ / ✗ / 🛵 (6)</li>
+      </ol>
+    </div>
+    <div class="phase p2">
+      <h3>Fase 2 · A app aprende</h3>
+      <ol>
+        <li>Lembretes de artigos de casa com intervalo aprendido (4)</li>
+        <li>“Costumam ter” na revisão da lista (3)</li>
+        <li>Revisão organizada por divisão da casa (3)</li>
+        <li>Transitar receitas não feitas e itens “não havia” (6)</li>
+        <li>Caixa “Por arrumar” e receita rápida (1B)</li>
+      </ol>
+    </div>
+    <div class="phase p3">
+      <h3>Fase 3 · A dois e propostas</h3>
+      <ol>
+        <li>Nome por dispositivo, avatares e notas por item (5)</li>
+        <li>Modo compras, presença e pedidos de última hora (5)</li>
+        <li>Dividir a lista por pessoa (5)</li>
+        <li>“Propor semana” e “Surpreende-me” (2)</li>
+        <li>Deteção e fusão de ingredientes duplicados (1B)</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3 style="margin-top:1.6rem">Impacto no modelo de dados (Firestore)</h3>
+  <table class="dm">
+    <tr><th>Onde</th><th>Alteração</th><th>Para quê</th></tr>
+    <tr><td><code>data/history</code> → <code>items[].cooked</code></td><td><code>{ '0': 'done'|'skip'|'out' }</code> por dia</td><td>Calcular habituais, transitar refeições não feitas e mostrar o resumo</td></tr>
+    <tr><td><code>recipes/{id}</code></td><td><code>tier: 'pin'|'archive'|null</code>, <code>draft: bool</code></td><td>Corrigir manualmente o nível calculado e identificar rascunhos</td></tr>
+    <tr><td><code>data/ingredients</code> → <code>dict[id]</code></td><td><code>recurring: { every: dias, lastBought: data, lastChecked: data }</code>, <code>local: 'frigo'|'despensa'|…</code>, <code>usuallyHave: n</code></td><td>Lembrar artigos de casa, organizar a revisão por divisão e identificar itens que costumam ter</td></tr>
+    <tr><td><code>data/shopping</code></td><td>itens com <code>by</code>, <code>at</code>, <code>note</code>, <code>status: 'missing'</code>, <code>owner</code></td><td>Mostrar quem fez cada alteração, notas, “não havia” e divisão da lista</td></tr>
+    <tr><td><code>data/presence</code> (novo)</td><td><code>{ shopping: { who, since } }</code></td><td>Mostrar quem está no supermercado</td></tr>
+  </table>
+  <p style="font-size:.88rem;color:var(--mu);margin-top:.8rem">Toda a lógica de cálculo, como níveis, intervalos, “costumam ter” e proposta de semana, pode ser escrita como funções puras em <code>utils.js</code> e testada com Jest, de acordo com as convenções atuais do projeto.</p>
+</section>
+
+</main>
+</body>
+</html>

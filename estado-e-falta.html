@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f3">
+  <title>Estado e próximos passos — Planeador de Refeições</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20302b;
+      --muted: #64736c;
+      --line: #dce5dd;
+      --paper: #fff;
+      --bg: #f6f7f3;
+      --green: #19734e;
+      --green-bg: #e8f5ed;
+      --amber: #92610a;
+      --amber-bg: #fff4d8;
+      --blue: #315d85;
+      --blue-bg: #eaf2fa;
+      --red: #98503b;
+      --red-bg: #fff0e9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .page { width: min(1050px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 64px; }
+    header { padding: 8px 0 26px; }
+    .eyebrow { color: var(--green); font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 5vw, 3.3rem); line-height: 1.12; letter-spacing: -.04em; }
+    h2 { margin: 0 0 16px; font-size: 1.55rem; line-height: 1.25; }
+    h3 { margin: 0 0 7px; font-size: 1.08rem; line-height: 1.35; }
+    p { margin: 0 0 12px; }
+    .lede { max-width: 760px; color: var(--muted); font-size: 1.08rem; }
+    .snapshot {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-top: 20px; color: var(--muted); font-size: .9rem;
+    }
+    .pill { display: inline-flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 999px; font-size: .82rem; font-weight: 750; }
+    .done-pill { background: var(--green-bg); color: var(--green); }
+    .pending-pill { background: var(--amber-bg); color: var(--amber); }
+    .section { margin-top: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); }
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+    .card ul { margin: 8px 0 0; padding-left: 20px; }
+    .card li { margin: 5px 0; }
+    .status-title { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .tag { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+    .tag-done { background: var(--green-bg); color: var(--green); }
+    .tag-work { background: var(--amber-bg); color: var(--amber); }
+    .tag-missing { background: var(--blue-bg); color: var(--blue); }
+    .tag-review { background: #f0edf8; color: #66518d; }
+    .tag-excluded { background: var(--red-bg); color: var(--red); }
+    .callout { padding: 16px 18px; border-left: 4px solid var(--amber); border-radius: 10px; background: var(--amber-bg); }
+    .callout strong { color: #704b05; }
+    .priority { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .priority:first-of-type { border-top: 0; }
+    .num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--green-bg); color: var(--green); font-weight: 850; }
+    .muted { color: var(--muted); }
+    footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
+    @media (max-width: 700px) {
+      .page { padding-top: 30px; }
+      .grid { grid-template-columns: 1fr; }
+      .card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="eyebrow">Planeador de Refeições · ponto de situação</div>
+      <h1>O que já existe<br>e o que falta</h1>
+      <p class="lede">A app já cobre o ciclo principal — planear, gerar compras, rever o que há em casa e registar a semana. As melhorias escolhidas são datas e navegação semanal, propostas de refeições, unidades de compra, resumo mensal, fusão de ingredientes repetidos e ferramentas mais fáceis de encontrar.</p>
+      <div class="snapshot">
+        <span class="pill done-pill">✓ Base funcional</span>
+        <span class="pill pending-pill">◷ Alterações locais por consolidar</span>
+        <span>Levantamento e decisões: 30 nov. 2026</span>
+      </div>
+    </header>
+
+    <section class="section" aria-labelledby="exists">
+      <h2 id="exists">Já existe</h2>
+      <div class="grid">
+        <article class="card">
+          <div class="status-title"><h3>Planeamento e fecho semanal</h3><span class="tag tag-done">Implementado</span></div>
+          <ul>
+            <li>Semana com um espaço de refeição por dia e receitas atribuídas rapidamente.</li>
+            <li>Atalhos para receitas habituais e para repetir a semana anterior.</li>
+            <li>Fecho da semana com estado por dia: feito, não feito ou refeição fora; histórico guardado.</li>
+            <li>Receitas não feitas podem transitar para a semana seguinte.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="status-title"><h3>Receitas e ingredientes</h3><span class="tag tag-done">Implementado</span></div>
+          <ul>
+            <li>Receitas organizadas em Habituais, Às vezes e Arquivo; é possível fixar ou arquivar.</li>
+            <li>Pesquisa de receitas, rascunhos e ícones automáticos.</li>
+            <li>Dicionário central de ingredientes, com categorias e associação às receitas.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="status-title"><h3>Lista e revisão em casa</h3><span class="tag tag-done">Implementado</span></div>
+          <ul>
+            <li>Lista agregada a partir das receitas, extras e sopa, com revisão antes de confirmar.</li>
+            <li>Revisão por zonas da casa; marcar “já temos” e aprender quais ingredientes costumam existir.</li>
+            <li>Barra de progresso da compra, marcação de itens comprados e possibilidade de desfazer.</li>
+            <li>Artigos recorrentes de casa, com lembretes e intervalos ajustáveis com base nas compras.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="status-title"><h3>Sincronização e feedback</h3><span class="tag tag-done">Implementado</span></div>
+          <ul>
+            <li>Dados sincronizados em tempo real entre dispositivos através do Firebase.</li>
+            <li>Feedback não bloqueante com notificações e ações de desfazer.</li>
+            <li>PWA instalável e preparada para funcionar após o primeiro carregamento.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="work">
+      <h2 id="work">Alterações locais ainda não consolidadas</h2>
+      <div class="callout">
+        <p><strong>Não confundir com funcionalidades já publicadas:</strong> há alterações no working tree que ainda não estão commitadas. Incluem uma revisão das categorias de ingredientes e uma correção para não herdar o estado “comprado” da lista anterior ao gerar uma nova.</p>
+        <p class="muted">A alteração das categorias também precisa de uma migração segura dos valores antigos; sem isso, categorias anteriores podem perder-se. Este relatório não altera a app nem consolida o trabalho da outra sessão.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="missing">
+      <h2 id="missing">O que falta — aprovado para avançar</h2>
+      <p class="muted">Estas melhorias foram escolhidas, mas ainda não estão implementadas neste trabalho.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="status-title"><h3>Dar contexto à semana</h3><span class="tag tag-missing">Aprovado</span></div>
+          <ul>
+            <li>Mostrar as datas da semana e permitir navegar para a semana anterior ou seguinte.</li>
+            <li>Gerar uma proposta automática para preencher dias vazios e sugerir receitas menos usadas.</li>
+          </ul>
+          <p class="muted">Mantém-se uma refeição por dia, sem separar almoço e jantar.</p>
+        </article>
+        <article class="card">
+          <div class="status-title"><h3>Mais detalhe na lista</h3><span class="tag tag-missing">Aprovado</span></div>
+          <ul>
+            <li>Unidades por ingrediente (unidades, kg, litros, etc.); hoje a quantidade não identifica a unidade.</li>
+            <li>Resumo mensal simples do que foi cozinhado e comprado.</li>
+          </ul>
+          <p class="muted">Não será criada uma zona de congelador separada.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="maintenance">
+      <h2 id="maintenance">Reduzir manutenção manual — aprovado</h2>
+      <p>As duas melhorias abaixo foram aprovadas para implementação futura: reduzir pequenos trabalhos de limpeza e tornar algumas ações mais fáceis de encontrar, sem criar novas tarefas de organização.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="status-title"><h3>1. Juntar ingredientes repetidos</h3><span class="tag tag-missing">Aprovado</span></div>
+          <p><strong>Exemplo:</strong> uma receita usa o ingrediente “cebola” e outra usa um registo diferente chamado “cebolas”. Podem aparecer em duas linhas na lista, apesar de serem o mesmo produto.</p>
+          <p><strong>A proposta:</strong> a app sugere “Estes ingredientes são o mesmo?”. Só se confirmares é que junta os registos e atualiza as receitas que os usam. Quantidades só se somam quando as unidades forem compatíveis.</p>
+          <p class="muted">Não seria uma fusão automática: “tomate” e “tomate pelado” podem ser produtos diferentes e devem continuar separados.</p>
+        </article>
+        <article class="card">
+          <div class="status-title"><h3>2. Tornar ferramentas mais fáceis de encontrar</h3><span class="tag tag-missing">Aprovado</span></div>
+          <p><strong>Exemplo de organização:</strong> reunir ações como “Importar/exportar” e “Limpar duplicadas” num menu de Definições, em vez de as misturar com a escolha de receitas.</p>
+          <p><strong>Exemplo de ajuda:</strong> se a lista estiver vazia, mostrar um botão “Ir para a Semana”, em vez de apenas dizer que é preciso gerar a lista noutro ecrã.</p>
+          <p class="muted">São melhorias de usabilidade, não novas tarefas para ti. Só faria sentido alterar o que ainda causar dificuldade na versão atual.</p>
+        </article>
+      </div>
+      <p class="muted">As duas ideias passam a fazer parte do plano. A fusão de ingredientes exige confirmação; as alterações de navegação devem preservar o que já funciona.</p>
+    </section>
+
+    <section class="section" aria-labelledby="excluded">
+      <h2 id="excluded">Fora de âmbito — não fazer</h2>
+      <article class="card">
+        <div class="status-title"><h3>Opções excluídas</h3><span class="tag tag-excluded">Não pretendido</span></div>
+        <ul>
+          <li><strong>Compras verdadeiramente colaborativas:</strong> não acrescentar autoria, presença no supermercado, divisão da lista por pessoa, notas ou estado “não havia”. A sincronização existente mantém-se.</li>
+          <li><strong>Zona de congelador:</strong> não criar uma área separada na revisão da casa.</li>
+          <li><strong>Almoço e jantar:</strong> não dividir o planeamento em duas refeições por dia.</li>
+        </ul>
+      </article>
+    </section>
+
+    <section class="section" aria-labelledby="review">
+      <h2 id="review">Pontos de UX a revalidar</h2>
+      <article class="card">
+        <div class="status-title"><h3>Auditoria visual e acessibilidade</h3><span class="tag tag-review">Rever no browser</span></div>
+        <p>O documento de revisão UX assinala texto pequeno, contraste, áreas de toque, consistência dos textos e navegação. Como a revisão pode anteceder alterações recentes, estes pontos devem ser confirmados na versão atual antes de serem tratados como bugs.</p>
+      </article>
+    </section>
+
+    <section class="section" aria-labelledby="next">
+      <h2 id="next">Ordem sugerida</h2>
+      <div class="card">
+        <div class="priority">
+          <span class="num">1</span>
+          <div><h3>Fechar e validar as alterações locais</h3><p class="muted">Testar a correção do estado “comprado”, preservar as categorias antigas na migração e só depois consolidar as mudanças.</p></div>
+        </div>
+        <div class="priority">
+          <span class="num">2</span>
+          <div><h3>Resolver necessidades do dia a dia</h3><p class="muted">Priorizar datas/navegação semanal e unidades de compra.</p></div>
+        </div>
+        <div class="priority">
+          <span class="num">3</span>
+          <div><h3>Acrescentar propostas e resumo mensal</h3><p class="muted">Depois, implementar a sugestão automática de semana e o resumo mensal.</p></div>
+        </div>
+        <div class="priority">
+          <span class="num">4</span>
+          <div><h3>Simplificar a manutenção</h3><p class="muted">Permitir juntar ingredientes repetidos com confirmação e tornar as ferramentas mais fáceis de encontrar. As opções excluídas continuam fora do plano.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Estado resumido a partir do PRD, das propostas e da revisão UX existentes, com o âmbito ajustado às escolhas do utilizador. “Aprovado” significa escolhido para implementação futura, não já implementado. Os pontos de UX marcados para revisão carecem de confirmação visual. Relatório independente, sem alterações à app.
+    </footer>
+  </main>
+</body>
+</html>

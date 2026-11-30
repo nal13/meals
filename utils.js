@@ -29,43 +29,54 @@ var ICON_RULES = [
     [/feijao|bean|lentilha|lentil|grao|chickpea|tofu|vegano|vegan/i,                                              '🫕'],
 ];  // hamburguer is now handled above the ham rule
 
+// Shopping order: heavy/durable first, fresh/fragile last (also loosely follows the store layout).
 var CATEGORIAS = [
+    'Lacticínios',
+    'Mercadoria Seca',
     'Legumes e Vegetais',
     'Fruta',
-    'Carne e Peixe',
-    'Lacticínios',
-    'Charcutaria',
-    'Massas e Conservas',
-    'Pão e Sobremesas',
-    'Condimentos',
+    'Outros',
     'Casa e Higiene',
-    'Outros'
+    'Congelados',
+    'Carne',
+    'Peixe',
+    'Charcutaria, Queijos e Massa Fresca',
+    'Pão e Bolos'
 ];
 
 var CATEGORIA_ICONS = {
-    'Legumes e Vegetais': '🥦',
-    'Fruta':              '🍎',
-    'Carne e Peixe':      '🥩',
-    'Lacticínios':        '🥛',
-    'Charcutaria':        '🥓',
-    'Massas e Conservas': '🍚',
-    'Pão e Sobremesas':   '🍞',
-    'Condimentos':        '🧂',
-    'Casa e Higiene':     '🧴',
-    'Outros':             '🛒'
+    'Lacticínios':                         '🥛',
+    'Mercadoria Seca':                     '🍚',
+    'Legumes e Vegetais':                  '🥦',
+    'Fruta':                               '🍎',
+    'Outros':                              '🛒',
+    'Casa e Higiene':                      '🧴',
+    'Congelados':                          '❄️',
+    'Carne':                               '🥩',
+    'Peixe':                               '🐟',
+    'Charcutaria, Queijos e Massa Fresca': '🥓',
+    'Pão e Bolos':                         '🍞'
 };
+
+var INGREDIENT_ICONS = [
+    '🥛','🥚','🧀','🧈','🥩','🍗','🥓','🐟','🦐','🦑','🐙',
+    '🍝','🍚','🍞','🥫','🫘','🥦','🥕','🥔','🍅','🧅','🧄','🍄',
+    '🍎','🍌','🍋','🍓','🧂','🫒','🍯','🌿','❄️','🧴','🧻','🧽','🛒'
+];
 
 var CATEGORIA_RULES = [
     // Household items first: "pasta de dentes" must not fall into Massas, "sal" in "sabonete liquido", etc.
     [/papel|guardanapo|rolo de cozinha|detergente|lixivia|amaciador|lava.?(loica|tudo|vidros)|esfregao|esponja|sacos? (do|de) lixo|sacos? congela|pelicula|aluminio|sabonete|gel de banho|champo|shampoo|condicionador|pasta (de|dos) dentes|escova de dentes|fio dental|elixir|desodorizante|toalhitas|fraldas?|pensos|tampoes|cotonetes|algodao|lenco|pilhas|lampada|ambientador|limpa|insecticida|tissue|napkin|toilet|detergent|bleach|sponge|trash bag|bin bag|soap|toothpaste|deodorant|diaper|wipes/i, 'Casa e Higiene'],
-    [/frango|galinha|peru|pato|coelho|borrego|vitela|vaca\b|porco|entrecosto|costeleta|lombinho|secreto|bife|carne\b|atum|salmao|bacalhau|camarao|lulas|amijoas|peixe|pescada|tamboril|robalo|dourada|truta|sardinha|marisco|linguado|febras|cachaco|chicken|turkey|duck|rabbit|lamb\b|beef|pork\b|ribs\b|steak|tuna|salmon|cod\b|shrimp|prawn|squid|clam\b|fish\b|sardine|seafood/i, 'Carne e Peixe'],
-    [/leite|natas\b|iogurte|manteiga|requeijao|queijo|cream.?cheese|mascarpone|kefir|ovo\b|ovos\b|milk\b|cream\b|yogur[th]|butter\b|cheese|egg\b|eggs\b/i,                                                                                         'Lacticínios'],
-    [/fiambre|presunto|chourico|salame|mortadela|bacon|morcela|linguica|paio|salpicao|alheira|farinheira|ham\b|salami|chorizo|sausage|pepperoni|prosciutto/i,                                                                                       'Charcutaria'],
+    [/congelad|gelado|frozen|ice.?cream/i, 'Congelados'],
+    [/atum|salmao|bacalhau|camarao|lulas|amijoas|peixe|pescada|tamboril|robalo|dourada|truta|sardinha|marisco|linguado|tuna|salmon|cod\b|shrimp|prawn|squid|clam\b|fish\b|sardine|seafood/i, 'Peixe'],
+    [/frango|galinha|peru|pato|coelho|borrego|vitela|vaca\b|porco|entrecosto|costeleta|lombinho|secreto|bife|carne\b|febras|cachaco|chicken|turkey|duck|rabbit|lamb\b|beef|pork\b|ribs\b|steak/i, 'Carne'],
+    [/massa fresca|ravioli|tortellini|gnocchi|nhoque|queijo|mozzarella|parmesao|feta|brie|cheese|fiambre|presunto|chourico|salame|mortadela|bacon|morcela|linguica|paio|salpicao|alheira|farinheira|ham\b|salami|chorizo|sausage|pepperoni|prosciutto/i, 'Charcutaria, Queijos e Massa Fresca'],
+    [/leite|natas\b|iogurte|manteiga|requeijao|mascarpone|kefir|ovo\b|ovos\b|milk\b|cream\b|yogur[th]|butter\b|egg\b|eggs\b/i,                                                                                         'Lacticínios'],
     [/maca\b|pera\b|banana|laranja|limao\b|uva\b|morango|melao|melancia|ananas|kiwi|manga\b|pessego|damasco|cereja|ameixa|framboesa|mirtilo|figo\b|coco\b|abacate|apple\b|pear\b|orange\b|lemon|grape|strawberr|watermelon|pineapple|mango\b|peach|cherry|plum|raspberr|blueberr|fig\b|coconut|avocado/i, 'Fruta'],
-    [/massa\b|esparguete|spaghetti|penne|rigatoni|fettuccine|lasanha|macarrao|arroz\b|grao|lentilha|polpa|conserva|pasta\b|noodle|rice\b|lentil|chickpea|bean\b|beans\b/i,                                                                         'Massas e Conservas'],
-    [/pao\b|tosta|bolacha|farinha|acucar|chocolate|mel\b|croissant|brioche|bolo\b|biscoito|bread|toast|biscuit|cookie|flour|sugar\b|honey\b/i,                                                                                                     'Pão e Sobremesas'],
+    [/massa\b|esparguete|spaghetti|penne|rigatoni|fettuccine|lasanha|macarrao|arroz\b|grao|lentilha|polpa|conserva|pasta\b|noodle|rice\b|lentil|chickpea|bean\b|beans\b|bolacha|farinha|acucar|chocolate|mel\b|biscoito|biscuit|cookie|flour|sugar\b|honey\b/i, 'Mercadoria Seca'],
+    [/pao\b|tosta|croissant|brioche|bolo\b|bread|toast/i, 'Pão e Bolos'],
     [/alface|cenoura|tomate\b|cebola|alho\b|brocolo|espinafre|courgette|abobrinha|beringela|pimento\b|pepino|batata|couve|ervilha|feijao|cogumelo|alho.?frances|aipo|nabo|abobora|milho\b|rucula|agriao|beterraba|funcho|curgete|rabanete|alho.?porro|lettuce|carrot|tomato|onion|garlic|broccoli|spinach|zucchini|aubergine|eggplant|bell.?pepper|capsicum|cucumber|potato|cabbage|pea\b|peas\b|mushroom|celery|turnip|pumpkin|corn\b|sweetcorn|rocket\b|arugula|beet\b|fennel|radish|leek/i, 'Legumes e Vegetais'],
-    [/azeite|oleo\b|sal\b|pimenta\b|vinagre|mostarda|ketchup|molho|salsa\b|coentro|manjericao|oregao|tomilho|louro\b|alecrim|curcuma|paprika|caril|canela|noz.?moscada|gengibre|colorau|caldo\b|cominhos|olive.?oil|oil\b|salt\b|pepper\b|vinegar|mustard|sauce\b|parsley|coriander|basil\b|oregano|thyme|rosemary|turmeric|curry\b|cinnamon|nutmeg|ginger\b|stock\b|cumin|spice\b|almond|walnut|cashew|peanut|pistachio|hazelnut|pecan|nut\b/i, 'Condimentos'],
+    [/azeite|oleo\b|sal\b|pimenta\b|vinagre|mostarda|ketchup|molho|salsa\b|coentro|manjericao|oregao|tomilho|louro\b|alecrim|curcuma|paprika|caril|canela|noz.?moscada|gengibre|colorau|caldo\b|cominhos|olive.?oil|oil\b|salt\b|pepper\b|vinegar|mustard|sauce\b|parsley|coriander|basil\b|oregano|thyme|rosemary|turmeric|curry\b|cinnamon|nutmeg|ginger\b|stock\b|cumin|spice\b|almond|walnut|cashew|peanut|pistachio|hazelnut|pecan|nut\b/i, 'Mercadoria Seca'],
 ];
 
 // ---- Pure utility functions -------------------------------------------------
@@ -94,6 +105,16 @@ function autoAssignCategoria(name) {
         if (CATEGORIA_RULES[i][0].test(text)) return CATEGORIA_RULES[i][1];
     }
     return 'Outros';
+}
+
+function normalizeIngredientCategory(categoria, name) {
+    if (CATEGORIAS.indexOf(categoria) !== -1) return categoria;
+    return autoAssignCategoria(name);
+}
+
+function getIngredientIcon(ingredient) {
+    var ing = ingredient || {};
+    return ing.icon || CATEGORIA_ICONS[ing.categoria] || CATEGORIA_ICONS['Outros'];
 }
 
 /** Escapes HTML special characters to prevent XSS. */
@@ -353,9 +374,9 @@ var TIER_RULES = {
  * review so it follows a walk through the house rather than the supermarket.
  */
 var HOUSE_LOCATIONS = [
-    { id: 'frigo',    label: 'Frigorífico',      icon: '🧊', cats: ['Lacticínios', 'Charcutaria', 'Carne e Peixe'] },
+    { id: 'frigo',    label: 'Frigorífico',      icon: '🧊', cats: ['Lacticínios', 'Charcutaria, Queijos e Massa Fresca', 'Carne', 'Peixe', 'Congelados'] },
     { id: 'frescos',  label: 'Fruta e legumes',  icon: '🥬', cats: ['Legumes e Vegetais', 'Fruta'] },
-    { id: 'despensa', label: 'Despensa',         icon: '🥫', cats: ['Massas e Conservas', 'Condimentos', 'Pão e Sobremesas'] },
+    { id: 'despensa', label: 'Despensa',         icon: '🥫', cats: ['Mercadoria Seca', 'Pão e Bolos'] },
     { id: 'casa',     label: 'Casa e higiene',   icon: '🧴', cats: ['Casa e Higiene'] },
     { id: 'outros',   label: 'Outros',           icon: '🛒', cats: ['Outros'] }
 ];
@@ -504,5 +525,5 @@ function countWeekStatuses(entry) {
 
 // CommonJS export (used by Jest tests); no-op in browser
 if (typeof module !== 'undefined') {
-    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, countWeekStatuses: countWeekStatuses };
+    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, countWeekStatuses: countWeekStatuses };
 }

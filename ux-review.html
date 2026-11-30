@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisão UX — Planeador de Refeições</title>
+<style>
+:root{--bg:#f6f8fa;--card:#fff;--bd:#d0d7de;--tx:#1f2328;--mu:#656d76;--ac:#0969da;--acl:#ddf4ff;--red:#cf222e;--redl:#ffebe9;--grn:#1a7f37;--grnl:#dafbe1;--org:#bc4c00;--orgl:#fff1e5;--yel:#9a6700;--yell:#fff8c5}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+.hero{background:linear-gradient(135deg,#0969da,#6f42c1);color:#fff;padding:3rem 1.5rem;text-align:center}
+.hero h1{margin:0 0 .5rem;font-size:2.2rem}
+.hero p{margin:0 auto;max-width:640px;opacity:.9}
+.wrap{max-width:1100px;margin:0 auto;padding:1.5rem}
+h2{font-size:1.6rem;margin:3rem 0 .25rem}
+h2 small{display:block;font-size:.95rem;color:var(--mu);font-weight:400}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin-top:1.5rem}
+.sc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem}
+.sc b{display:flex;justify-content:space-between}
+.bar{height:10px;background:#eaecef;border-radius:6px;margin:.5rem 0 .25rem;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:6px}
+.bar u{position:absolute;top:0;height:100%;border-radius:6px;opacity:.35;text-decoration:none}
+.sc span{font-size:.8rem;color:var(--mu)}
+.legend{font-size:.8rem;color:var(--mu);margin-top:.5rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin:0 .25rem 0 .75rem}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.25rem;align-items:start}
+.side{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:1rem}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:.15rem .6rem;border-radius:99px;margin-bottom:.75rem}
+.tag.now{background:var(--redl);color:var(--red)}
+.tag.new{background:var(--grnl);color:var(--grn)}
+.phone{width:270px;margin:0 auto;border:8px solid #1f2328;border-radius:30px;background:var(--bg);overflow:hidden;font-size:11px;position:relative;height:520px}
+.phone .hd{background:#0969da;color:#fff;padding:.6rem .8rem;font-weight:700;font-size:13px}
+.phone .hd.g{background:linear-gradient(135deg,#0969da,#6f42c1)}
+.phone .bd{padding:.6rem;height:390px;overflow:hidden}
+.nav{position:absolute;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--bd);height:54px}
+.nav div{flex:1;text-align:center;padding-top:6px;font-size:9px;color:var(--mu)}
+.nav div em{display:block;font-style:normal;font-size:18px}
+.nav .on{color:var(--ac);font-weight:700}
+.b{border:1px solid var(--bd);background:#fff;border-radius:6px;padding:.25rem .5rem;font-size:10px;display:inline-block;margin:0 .15rem .3rem 0}
+.b.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.b.d{color:var(--red)}
+.day{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:.4rem .5rem;margin-bottom:.35rem;display:flex;align-items:center;gap:.4rem}
+.day .n{width:34px;font-weight:700;color:var(--mu);font-size:10px}
+.day .em{font-size:18px}
+.day.today{border:2px solid var(--ac);background:var(--acl)}
+.day.empty{border-style:dashed;color:var(--mu)}
+.day .sub{font-size:9px;color:var(--mu)}
+.chip{display:inline-block;background:#eaecef;border-radius:99px;padding:.1rem .5rem;font-size:9px;margin:.1rem}
+.li{background:#fff;border-bottom:1px solid var(--bd);padding:.4rem .5rem;display:flex;gap:.4rem;align-items:center}
+.li .ck{width:14px;height:14px;border:2px solid var(--bd);border-radius:4px}
+.li.dn{opacity:.5;text-decoration:line-through}.li.dn .ck{background:var(--grn);border-color:var(--grn)}
+.cat{font-size:9px;font-weight:700;color:var(--mu);text-transform:uppercase;margin:.5rem 0 .2rem}
+.fab{position:absolute;right:12px;bottom:66px;background:var(--ac);color:#fff;border-radius:99px;padding:.5rem .9rem;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.25);font-size:11px}
+.prog{height:6px;background:#eaecef;border-radius:4px;margin:.3rem 0;overflow:hidden}.prog i{display:block;height:100%;background:var(--grn)}
+.note{margin-top:1rem;font-size:.88rem}
+.note li{margin-bottom:.35rem}
+.note .x{color:var(--red);font-weight:700}.note .o{color:var(--grn);font-weight:700}
+.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;margin-top:1.25rem}
+.f{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--bd);border-radius:10px;padding:1rem}
+.f.hi{border-left-color:var(--red)}.f.md{border-left-color:var(--org)}.f.lo{border-left-color:var(--yel)}
+.f h3{margin:0 0 .35rem;font-size:1rem}
+.f p{margin:.2rem 0;font-size:.88rem}
+.f .fix{background:var(--grnl);border-radius:6px;padding:.4rem .6rem;margin-top:.5rem;font-size:.85rem}
+.sev{font-size:.7rem;font-weight:700;border-radius:99px;padding:.1rem .5rem;margin-right:.4rem}
+.hi .sev{background:var(--redl);color:var(--red)}.md .sev{background:var(--orgl);color:var(--org)}.lo .sev{background:var(--yell);color:var(--yel)}
+.flow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:1rem 0}
+.flow .st{background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:.5rem .8rem;font-size:.85rem;text-align:center}
+.flow .st.bad{border-color:var(--red);background:var(--redl)}
+.flow .st.ok{border-color:var(--grn);background:var(--grnl)}
+.flow .ar{color:var(--mu);font-size:1.2rem}
+.matrix{position:relative;height:420px;background:linear-gradient(to top right,#fff 50%,transparent 50%),var(--card);border:1px solid var(--bd);border-radius:12px;margin-top:1.25rem;overflow:hidden}
+.matrix .q{position:absolute;width:50%;height:50%;padding:.5rem;font-size:.75rem;font-weight:700;color:var(--mu);opacity:.8}
+.q1{left:0;top:0;background:var(--grnl)}.q2{right:0;top:0;background:var(--yell)}.q3{left:0;bottom:0;background:var(--acl)}.q4{right:0;bottom:0;background:var(--redl)}
+.dot{position:absolute;background:#fff;border:2px solid var(--ac);border-radius:99px;padding:.15rem .6rem;font-size:.75rem;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.2);white-space:nowrap}
+.ay,.ax{position:absolute;font-size:.75rem;color:var(--mu);font-weight:700}
+.ay{left:6px;top:50%;transform:rotate(-90deg) translateX(50%);transform-origin:left top}.ax{bottom:4px;left:50%;transform:translateX(-50%)}
+.road{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.25rem}
+.rd{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem;border-top:5px solid var(--ac)}
+.rd:nth-child(2){border-top-color:var(--org)}.rd:nth-child(3){border-top-color:#6f42c1}
+.rd h3{margin:0 0 .5rem}.rd ul{margin:0;padding-left:1.1rem;font-size:.88rem}
+.ba{display:flex;gap:.75rem;align-items:center;justify-content:center;margin-top:1rem;flex-wrap:wrap}
+.ba .box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:.5rem 1rem;text-align:center;font-size:.85rem}
+.ba .box b{display:block;font-size:1.6rem}
+footer{text-align:center;color:var(--mu);font-size:.8rem;padding:2rem}
+@media(max-width:800px){.cmp,.road{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🍽 Revisão UX — Planeador de Refeições</h1>
+  <p>A app na perspetiva de quem a usa: o que é confuso, o que destoa, o que pode ser redesenhado — com o <b>atual</b> ao lado do <b>potencial</b>.</p>
+</div>
+
+<div class="wrap">
+
+<h2>1. Nota geral <small>Atual (cor cheia) → potencial depois das melhorias (sombra)</small></h2>
+<div class="score">
+  <div class="sc"><b>Fluxo principal <span>6 → 9</span></b><div class="bar"><i style="width:60%;background:var(--org)"></i><u style="left:60%;width:30%;background:var(--grn)"></u></div><span>Planear → Gerar lista → Comprar</span></div>
+  <div class="sc"><b>Descoberta de funcionalidades <span>5 → 8</span></b><div class="bar"><i style="width:50%;background:var(--red)"></i><u style="left:50%;width:30%;background:var(--grn)"></u></div><span>Histórico, Import, Dicionário escondidos</span></div>
+  <div class="sc"><b>Feedback e erros <span>4 → 9</span></b><div class="bar"><i style="width:40%;background:var(--red)"></i><u style="left:40%;width:50%;background:var(--grn)"></u></div><span>13× alert() e 4× confirm()</span></div>
+  <div class="sc"><b>Aspeto visual <span>6 → 8</span></b><div class="bar"><i style="width:60%;background:var(--org)"></i><u style="left:60%;width:20%;background:var(--grn)"></u></div><span>Limpo, mas parece "formulário GitHub"</span></div>
+  <div class="sc"><b>Uso numa mão (mobile) <span>6 → 9</span></b><div class="bar"><i style="width:60%;background:var(--org)"></i><u style="left:60%;width:30%;background:var(--grn)"></u></div><span>Botões no topo, longe do polegar</span></div>
+  <div class="sc"><b>Acessibilidade <span>5 → 8</span></b><div class="bar"><i style="width:50%;background:var(--red)"></i><u style="left:50%;width:30%;background:var(--grn)"></u></div><span>Fontes 11px, "X" como texto, contraste</span></div>
+</div>
+<div class="legend"><i style="background:var(--red)"></i>fraco <i style="background:var(--org)"></i>razoável <i style="background:var(--grn);opacity:.4"></i>potencial</div>
+
+<h2>2. O fluxo do utilizador <small>A ordem das abas contraria a ordem natural da tarefa</small></h2>
+<b>Hoje</b>
+<div class="flow">
+  <div class="st bad">Abre a app<br>→ aba <b>Lista</b> (vazia!)</div><span class="ar">→</span>
+  <div class="st bad">"Clica em Gerar Lista"<br>…mas o botão está noutra aba</div><span class="ar">→</span>
+  <div class="st">Vai a <b>Semana</b></div><span class="ar">→</span>
+  <div class="st">Escolhe 7 receitas<br>(7× picker)</div><span class="ar">→</span>
+  <div class="st">Gerar Lista (botão pequeno, topo)</div><span class="ar">→</span>
+  <div class="st">Modal de revisão</div><span class="ar">→</span>
+  <div class="st">Volta a <b>Lista</b></div>
+</div>
+<b>Potencial</b>
+<div class="flow">
+  <div class="st ok">Abre em <b>Semana</b><br>(hoje destacado)</div><span class="ar">→</span>
+  <div class="st ok">Toca num dia → picker<br>com Favoritas / Recentes</div><span class="ar">→</span>
+  <div class="st ok">Barra fixa em baixo:<br><b>"Gerar lista (5 refeições)"</b></div><span class="ar">→</span>
+  <div class="st ok">Revisão rápida</div><span class="ar">→</span>
+  <div class="st ok">Vai direto para <b>Lista</b></div>
+</div>
+
+<h2>3. Ecrã Semana <small>O ecrã mais importante é o que menos o parece</small></h2>
+<div class="cmp">
+  <div class="side">
+    <span class="tag now">ATUAL</span>
+    <div class="phone">
+      <div class="hd">Planeador de Refeicoes</div>
+      <div class="bd">
+        <div style="display:flex;justify-content:space-between"><span class="b">📋 Gerar Lista</span><span><span class="b">📅 Histórico</span><span class="b">Limpar</span></span></div>
+        <div class="day"><span class="n">Segunda</span><span class="em">🍗</span>Frango no forno <span style="margin-left:auto">✕</span></div>
+        <div class="day"><span class="n">Terça</span><span class="b">+ Escolher</span></div>
+        <div class="day"><span class="n">Quarta</span><span class="b">+ Escolher</span></div>
+        <div class="day"><span class="n">Quinta</span><span class="em">🐟</span>Bacalhau <span style="margin-left:auto">✕</span></div>
+        <div class="day"><span class="n">Sexta</span><span class="b">+ Escolher</span></div>
+        <div class="day"><span class="n">Sábado</span><span class="b">+ Escolher</span></div>
+        <div style="color:var(--mu);margin-top:.4rem">↓ Ingredientes Extra (fora do ecrã)</div>
+      </div>
+      <div class="nav"><div><em>🛒</em>Lista</div><div class="on"><em>🗓</em>Semana</div><div><em>🍽</em>Receitas</div></div>
+    </div>
+    <ul class="note">
+      <li><span class="x">✗</span> "Gerar Lista" é a ação principal mas tem o mesmo peso que "Limpar".</li>
+      <li><span class="x">✗</span> Sem datas, sem "hoje", sem indicação de semana.</li>
+      <li><span class="x">✗</span> Só 1 refeição por dia (almoço <i>e</i> jantar?).</li>
+      <li><span class="x">✗</span> "Limpar" (destrutivo) ao lado de "Histórico".</li>
+      <li><span class="x">✗</span> Extras/Sopa escondidos por baixo da dobra.</li>
+    </ul>
+  </div>
+  <div class="side">
+    <span class="tag new">POTENCIAL</span>
+    <div class="phone">
+      <div class="hd g">Semana 20–26 Out <span style="float:right;font-weight:400">⋯</span></div>
+      <div class="bd">
+        <div class="prog"><i style="width:57%"></i></div><div style="font-size:10px;color:var(--mu);margin-bottom:.3rem">4 de 7 dias planeados</div>
+        <div class="day"><span class="n">Seg 20</span><span class="em">🍗</span><div>Frango no forno<div class="sub">6 ingredientes</div></div></div>
+        <div class="day today"><span class="n">Ter 21<br>hoje</span><span class="em">🍝</span><div>Esparguete<div class="sub">5 ingredientes</div></div></div>
+        <div class="day empty"><span class="n">Qua 22</span>＋ Adicionar refeição</div>
+        <div class="day"><span class="n">Qui 23</span><span class="em">🐟</span><div>Bacalhau<div class="sub">7 ingredientes</div></div></div>
+        <div class="day empty"><span class="n">Sex 24</span>＋ Adicionar refeição</div>
+        <div style="margin-top:.3rem"><span class="chip">🥣 Sopa (3)</span><span class="chip">🍎 Extras (2)</span><span class="chip">＋</span></div>
+      </div>
+      <div class="fab">🛒 Gerar lista · 4 refeições</div>
+      <div class="nav"><div class="on"><em>🗓</em>Semana</div><div><em>🛒</em>Lista</div><div><em>🍽</em>Receitas</div></div>
+    </div>
+    <ul class="note">
+      <li><span class="o">✓</span> Abre aqui; hoje destacado; progresso visível.</li>
+      <li><span class="o">✓</span> CTA único e grande, ao alcance do polegar.</li>
+      <li><span class="o">✓</span> Limpar/Histórico passam para o menu ⋯.</li>
+      <li><span class="o">✓</span> Sopa e Extras como chips sempre visíveis.</li>
+      <li><span class="o">✓</span> Opcional: almoço/jantar por dia, arrastar para trocar dias.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>4. Ecrã Lista de compras <small>Pensado para usar de pé, no supermercado</small></h2>
+<div class="cmp">
+  <div class="side">
+    <span class="tag now">ATUAL</span>
+    <div class="phone">
+      <div class="hd">Planeador de Refeicoes</div>
+      <div class="bd">
+        <div style="display:flex;justify-content:space-between"><span><span class="b">+ Ingrediente</span><span class="b">✎ Editar</span></span><span class="b">Limpar</span></div>
+        <div class="cat">🥦 Legumes</div>
+        <div class="li"><span class="ck"></span>Cenoura <span style="margin-left:auto">2</span></div>
+        <div class="li"><span class="ck"></span>Cebola <span style="margin-left:auto">3</span></div>
+        <div class="cat">🍗 Carne e Peixe</div>
+        <div class="li"><span class="ck"></span>Frango <span style="margin-left:auto">1</span></div>
+        <div class="li dn"><span class="ck"></span>Bacalhau <span style="margin-left:auto">↩</span></div>
+        <div style="color:var(--mu);font-size:9px;margin-top:.5rem">Lista vazia? "Clica em Gerar Lista…" (botão noutra aba)</div>
+      </div>
+      <div class="nav"><div class="on"><em>🛒</em>Lista</div><div><em>🗓</em>Semana</div><div><em>🍽</em>Receitas</div></div>
+    </div>
+    <ul class="note">
+      <li><span class="x">✗</span> Sem quantidade <i>unidade</i> (2 de quê?).</li>
+      <li><span class="x">✗</span> Sem progresso: quantos faltam?</li>
+      <li><span class="x">✗</span> Modo "Editar" é um interruptor extra.</li>
+      <li><span class="x">✗</span> Estado vazio manda para outra aba sem link.</li>
+    </ul>
+  </div>
+  <div class="side">
+    <span class="tag new">POTENCIAL</span>
+    <div class="phone">
+      <div class="hd g">Compras <span style="float:right;font-weight:400">⋯</span></div>
+      <div class="bd">
+        <div style="font-size:10px;color:var(--mu)">3 de 12 comprados</div><div class="prog"><i style="width:25%"></i></div>
+        <div class="cat">🥦 Legumes · 2</div>
+        <div class="li"><span class="ck"></span>Cenoura <span class="chip">2 un</span><span style="margin-left:auto;color:var(--mu)">Seg · Qui</span></div>
+        <div class="li"><span class="ck"></span>Cebola <span class="chip">3 un</span></div>
+        <div class="cat">🍗 Carne e Peixe · 1</div>
+        <div class="li"><span class="ck"></span>Frango <span class="chip">1 kg</span></div>
+        <div class="cat">✔ Comprado · 3 <span style="float:right">recolher ▾</span></div>
+        <div class="li dn"><span class="ck"></span>Bacalhau</div>
+        <div style="background:var(--grnl);padding:.3rem .5rem;border-radius:6px;margin-top:.4rem;font-size:10px">↩ Desfazer · "Bacalhau" marcado</div>
+      </div>
+      <div class="fab">＋ Adicionar</div>
+      <div class="nav"><div><em>🗓</em>Semana</div><div class="on"><em>🛒</em>Lista</div><div><em>🍽</em>Receitas</div></div>
+    </div>
+    <ul class="note">
+      <li><span class="o">✓</span> Barra de progresso e contagem por secção.</li>
+      <li><span class="o">✓</span> Mostra para que dia/receita serve cada item.</li>
+      <li><span class="o">✓</span> Deslizar para editar/apagar; "Desfazer" em vez de confirmar.</li>
+      <li><span class="o">✓</span> Botão flutuante "Adicionar" e partilhar lista (WhatsApp).</li>
+    </ul>
+  </div>
+</div>
+
+<h2>5. Receitas e navegação <small>Funções de "manutenção" misturadas com o dia-a-dia</small></h2>
+<div class="cmp">
+  <div class="side">
+    <span class="tag now">ATUAL</span>
+    <div class="phone">
+      <div class="hd">Planeador de Refeicoes</div>
+      <div class="bd">
+        <div style="display:flex;gap:.3rem;margin-bottom:.4rem"><span class="b p">Receitas</span><span class="b">Ingredientes</span><span class="b">Import</span></div>
+        <span class="b">+ Nova Receita</span><span class="b d">🔧 Limpar duplicadas</span>
+        <div class="day"><span class="em">🍗</span>Frango no forno</div>
+        <div class="day"><span class="em">🍝</span>Esparguete</div>
+        <div class="day"><span class="em">🐟</span>Bacalhau</div>
+        <div style="margin-top:.6rem;border:1px solid var(--red);border-radius:6px;padding:.4rem;background:var(--redl)">⚠ <b>alert():</b> "Escolhe um ícone para a receita."</div>
+      </div>
+      <div class="nav"><div><em>🛒</em>Lista</div><div><em>🗓</em>Semana</div><div class="on"><em>🍽</em>Receitas</div></div>
+    </div>
+    <ul class="note">
+      <li><span class="x">✗</span> "Limpar duplicadas" em destaque — é manutenção.</li>
+      <li><span class="x">✗</span> Import/Export enterrado em "Receitas → Import".</li>
+      <li><span class="x">✗</span> Ícone obrigatório mesmo havendo auto-ícone.</li>
+      <li><span class="x">✗</span> Sem pesquisa nem filtros na lista de receitas.</li>
+    </ul>
+  </div>
+  <div class="side">
+    <span class="tag new">POTENCIAL</span>
+    <div class="phone">
+      <div class="hd g">Receitas <span style="float:right;font-weight:400">⚙</span></div>
+      <div class="bd">
+        <div class="b" style="display:block;padding:.4rem .6rem;color:var(--mu)">🔍 Pesquisar receita…</div>
+        <div><span class="chip" style="background:var(--ac);color:#fff">Todas</span><span class="chip">⭐ Favoritas</span><span class="chip">🐟 Peixe</span><span class="chip">🍗 Carne</span><span class="chip">🥦 Veg</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.4rem">
+          <div class="day" style="flex-direction:column;padding:.6rem"><span class="em" style="font-size:28px">🍗</span>Frango<span class="sub">Feito 5× · ⭐</span></div>
+          <div class="day" style="flex-direction:column;padding:.6rem"><span class="em" style="font-size:28px">🍝</span>Esparguete<span class="sub">Feito 3×</span></div>
+          <div class="day" style="flex-direction:column;padding:.6rem"><span class="em" style="font-size:28px">🐟</span>Bacalhau<span class="sub">Há 3 semanas</span></div>
+          <div class="day empty" style="flex-direction:column;padding:.6rem;justify-content:center">＋ Nova</div>
+        </div>
+        <div style="margin-top:.4rem;font-size:10px;color:var(--mu)">⚙ Definições: Ingredientes · Importar/Exportar · Limpar duplicadas</div>
+      </div>
+      <div class="nav"><div><em>🗓</em>Semana</div><div><em>🛒</em>Lista</div><div class="on"><em>🍽</em>Receitas</div></div>
+    </div>
+    <ul class="note">
+      <li><span class="o">✓</span> Pesquisa + filtros (os mesmos do picker).</li>
+      <li><span class="o">✓</span> Cartões com "feito N×" / "há X semanas" → ajuda a variar.</li>
+      <li><span class="o">✓</span> Manutenção fica em ⚙ Definições.</li>
+      <li><span class="o">✓</span> Ícone automático por defeito; escolher é opcional.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>6. Problemas encontrados <small>Ordenados por impacto no utilizador</small></h2>
+<div class="finds">
+  <div class="f hi"><h3><span class="sev">ALTO</span>Abre na aba errada</h3><p>Entra em "Lista" (normalmente vazia). A ordem Lista · Semana · Receitas é o inverso do fluxo natural.</p><div class="fix">💡 Abrir em Semana; ordem Semana · Lista · Receitas; lembrar a última aba.</div></div>
+  <div class="f hi"><h3><span class="sev">ALTO</span>Ação principal pouco visível</h3><p>"Gerar Lista" é um botão contornado pequeno no topo, igual a "Limpar" e "Histórico".</p><div class="fix">💡 Botão fixo em baixo (primário, cheio), contador de refeições; ações secundárias em menu ⋯.</div></div>
+  <div class="f hi"><h3><span class="sev">ALTO</span>13× alert() e 4× confirm()</h3><p>Diálogos nativos bloqueiam, são feios e interrompem o fluxo (ex.: "Escolhe um ícone", "Já existe receita").</p><div class="fix">💡 Validação inline a vermelho no campo; toasts com "Desfazer" em vez de confirmar apagar/limpar.</div></div>
+  <div class="f md"><h3><span class="sev">MÉDIO</span>Estado vazio sem caminho</h3><p>Lista vazia diz "Clica em Gerar Lista" mas o botão está noutro ecrã.</p><div class="fix">💡 Botão "Ir para a Semana" no estado vazio; ilustração amigável.</div></div>
+  <div class="f md"><h3><span class="sev">MÉDIO</span>Manutenção em destaque</h3><p>"Limpar duplicadas", Ingredientes e Import/Export ocupam a aba Receitas.</p><div class="fix">💡 Mover para ⚙ Definições; a deduplicação já corre automaticamente.</div></div>
+  <div class="f md"><h3><span class="sev">MÉDIO</span>Sem contexto temporal</h3><p>Dias sem data, sem "hoje", sem semana atual. O Histórico só aparece depois de limpar.</p><div class="fix">💡 Título "Semana 20–26 Out", dia de hoje realçado, navegar semana anterior/seguinte.</div></div>
+  <div class="f md"><h3><span class="sev">MÉDIO</span>Ícone obrigatório</h3><p>Existe auto-ícone, mas guardar sem ícone dá erro.</p><div class="fix">💡 Usar sempre o ícone sugerido; trocar é opcional.</div></div>
+  <div class="f md"><h3><span class="sev">MÉDIO</span>Lista sem progresso nem unidades</h3><p>Não se vê quanto falta; "2" não diz se são unidades, kg ou litros.</p><div class="fix">💡 Unidade por ingrediente, barra de progresso, secção "Comprado" recolhível.</div></div>
+  <div class="f lo"><h3><span class="sev">BAIXO</span>Texto pequeno e contraste</h3><p>Várias fontes a 0,68–0,72rem (~11px) em cinza claro; botão fechar é a letra "X".</p><div class="fix">💡 Mínimo 12–13px, contraste ≥ 4.5:1, ícone ✕ com área de toque 44px, aria-labels.</div></div>
+  <div class="f lo"><h3><span class="sev">BAIXO</span>Português inconsistente</h3><p>"Refeicoes", "Nao", "Ja", "dicionario" sem acentos, ao lado de "Lacticínios", "Histórico".</p><div class="fix">💡 Rever todos os textos (title, alerts, placeholders).</div></div>
+  <div class="f lo"><h3><span class="sev">BAIXO</span>Identidade visual genérica</h3><p>Cabeçalho azul "estilo GitHub", sem personalidade de app de cozinha.</p><div class="fix">💡 Cor quente (laranja/verde), cabeçalho com saudação/semana, ilustrações nos estados vazios.</div></div>
+  <div class="f lo"><h3><span class="sev">BAIXO</span>Sem sinal de sincronização</h3><p>Sem indicador offline/sincronizado; não há login (qualquer pessoa com o link vê os dados).</p><div class="fix">💡 Pequeno ponto "✓ sincronizado / offline"; Firebase Auth quando fizer sentido.</div></div>
+</div>
+
+<h2>7. Prioridade: impacto vs esforço <small>Onde investir primeiro</small></h2>
+<div class="matrix">
+  <div class="q q1">⭐ FAZER JÁ (alto impacto, pouco esforço)</div>
+  <div class="q q2">🏗 PLANEAR (alto impacto, mais esforço)</div>
+  <div class="q q3">🍬 EXTRAS RÁPIDOS</div>
+  <div class="q q4">⏳ MAIS TARDE</div>
+  <div class="dot" style="left:5%;top:16%">Abrir em Semana</div>
+  <div class="dot" style="left:6%;top:26%">CTA "Gerar lista" fixo</div>
+  <div class="dot" style="left:4%;top:36%">Toasts + Desfazer</div>
+  <div class="dot" style="left:28%;top:20%">Hoje + datas</div>
+  <div class="dot" style="left:55%;top:14%">Unidades + progresso</div>
+  <div class="dot" style="left:58%;top:28%">Almoço/Jantar</div>
+  <div class="dot" style="left:55%;top:40%">Pesquisa em Receitas</div>
+  <div class="dot" style="left:6%;top:60%">Corrigir acentos</div>
+  <div class="dot" style="left:6%;top:72%">Fontes ≥ 12px</div>
+  <div class="dot" style="left:6%;top:84%">Ícone opcional</div>
+  <div class="dot" style="left:30%;top:66%">⚙ Definições</div>
+  <div class="dot" style="left:60%;top:62%">Partilhar lista</div>
+  <div class="dot" style="left:60%;top:74%">Sugestões / rotação</div>
+  <div class="dot" style="left:62%;top:86%">Login (Auth)</div>
+  <div class="ay">IMPACTO ▲</div><div class="ax">ESFORÇO ▶</div>
+</div>
+
+<h2>8. Plano sugerido <small>Três etapas incrementais, sem reescrever a app</small></h2>
+<div class="road">
+  <div class="rd"><h3>1 · Quick wins <small>~1 dia</small></h3><ul><li>Abrir em Semana, nova ordem das abas</li><li>Botão "Gerar lista" fixo em baixo</li><li>Substituir alert/confirm por toast + Desfazer</li><li>Corrigir acentos e tamanhos de letra</li><li>Ícone automático (sem erro)</li></ul></div>
+  <div class="rd"><h3>2 · Experiência <small>~2–3 dias</small></h3><ul><li>Datas, "hoje", navegação entre semanas</li><li>Progresso e unidades na lista</li><li>Pesquisa/filtros em Receitas</li><li>⚙ Definições (Ingredientes, Import, Limpeza)</li><li>Estados vazios com ação</li></ul></div>
+  <div class="rd"><h3>3 · Diferenciar <small>depois</small></h3><ul><li>Almoço e jantar</li><li>"Feito N×" / sugestão de variar</li><li>Partilhar lista (WhatsApp)</li><li>Tema com identidade própria</li><li>Autenticação</li></ul></div>
+</div>
+
+<div class="ba">
+  <div class="box">Toques para planear 1 semana<b>7 + 3 → 7 + 1</b>com CTA fixo e favoritas</div>
+  <div class="box">Diálogos bloqueantes<b>17 → 0</b></div>
+  <div class="box">Funções escondidas<b>4 → 1</b>menu ⚙</div>
+</div>
+
+</div>
+<footer>Gerado a partir da análise de index.html, script.js, style.css, PRD.md e ROADMAP.md · Os mockups são ilustrativos</footer>
+</body>
+</html>

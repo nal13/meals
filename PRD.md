@@ -75,6 +75,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - Itens pré-riscados automaticamente: **costumam ter** (≥ 3 revisões e ≥ 70 % das vezes em casa — `ingredients.haveStats`) e **da semana passada** (só usados por receitas transitadas). A confirmação atualiza `haveStats`
 - No topo, **Artigos de casa a verificar** (os que já passaram do intervalo) com escolha ✓ Temos / 🛒 Comprar
 - A lista gerada é persistida no Firestore
+- Ao confirmar a lista, os ingredientes escolhidos para comprar deixam de estar marcados como comprados, mesmo que já constassem da lista anterior; os restantes artigos avulsos mantêm o seu estado.
 - **Artigos de casa** (papel higiénico, detergente…): ingredientes da categoria *Casa e Higiene* ou com `recurring`. Botão **🧴 Casa** + banner "N artigos de casa a verificar" abrem um painel com barra de duração, ✓ Temos / 🛒 Precisamos e campo **"Está a acabar…"**. Ao marcar como comprado, o intervalo aprende-se: `every = média(every, dias desde a última compra)`, entre 3 e 120 dias (padrão 21)
 - Adição manual de ingredientes avulsos
 - Marcar itens como comprados (move para secção "Já comprado")
@@ -100,6 +101,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - Dicionário centralizado de ingredientes
 - Flags por ingrediente: `canSopa`, `canExtra`
 - Editar nome (propaga a todas as receitas que o usam)
+- Ao editar um ingrediente, escolher um ícone próprio (incluindo 🐟 peixe, 🧀 queijo, 🥚 ovos, 🦐 camarão e artigos de casa), independente da categoria. **Automático** volta ao ícone da categoria. A escolha é sincronizada e incluída na exportação/importação CSV.
 - Apagar (só permitido se não for usado em nenhuma receita)
 - Mostra em que receitas cada ingrediente aparece
 - Categoria **Casa e Higiene** (🧴) para artigos não alimentares; ingredientes antigos em "Outros" que encaixem são migrados automaticamente
@@ -181,10 +183,14 @@ O Service Worker faz cache de todos os ficheiros estáticos na instalação. O F
 ```json
 {
   "name": "Frango",
+  "categoria": "Carne",
+  "icon": "🍗",
   "canSopa": false,
   "canExtra": true
 }
 ```
+
+`icon` é opcional: ingredientes sem ícone próprio continuam a usar o da categoria.
 
 ### Week
 

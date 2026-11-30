@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Refeições">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -134,16 +134,17 @@
                     <input type="text" id="ing-dict-input" placeholder="Novo ingrediente" class="ing-dict-input">
                     <select id="ing-dict-cat-select" class="ing-dict-cat-select">
                         <option value="">-- Categoria --</option>
+                        <option value="Lacticínios">Lacticínios</option>
+                        <option value="Mercadoria Seca">Mercadoria Seca</option>
                         <option value="Legumes e Vegetais">Legumes e Vegetais</option>
                         <option value="Fruta">Fruta</option>
-                        <option value="Carne e Peixe">Carne e Peixe</option>
-                        <option value="Lacticínios">Lacticínios</option>
-                        <option value="Charcutaria">Charcutaria</option>
-                        <option value="Massas e Conservas">Massas e Conservas</option>
-                        <option value="Pão e Sobremesas">Pão e Sobremesas</option>
-                        <option value="Condimentos">Condimentos</option>
-                        <option value="Casa e Higiene">Casa e Higiene</option>
                         <option value="Outros">Outros</option>
+                        <option value="Casa e Higiene">Casa e Higiene</option>
+                        <option value="Congelados">Congelados</option>
+                        <option value="Carne">Carne</option>
+                        <option value="Peixe">Peixe</option>
+                        <option value="Charcutaria, Queijos e Massa Fresca">Charcutaria, Queijos e Massa Fresca</option>
+                        <option value="Pão e Bolos">Pão e Bolos</option>
                     </select>
                     <button class="btn-primary" id="ing-dict-add-btn">+</button>
                     <button class="btn-icon" onclick="toggleIngAdd(false)">✕</button>
@@ -363,8 +364,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-<script src="utils.js?v=8"></script>
-<script src="script.js?v=8"></script>
+<script src="utils.js?v=9"></script>
+<script src="script.js?v=9"></script>
 <script>
     if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         window.addEventListener('load', function () {

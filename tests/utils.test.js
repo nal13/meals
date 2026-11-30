@@ -1,6 +1,6 @@
 'use strict';
 
-const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, getRecipeFoodType, getEnSynonym, weekdayIndex, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses } = require('../utils');
+const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, normalizeIngredientCategory, getIngredientIcon, getRecipeFoodType, getEnSynonym, weekdayIndex, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses } = require('../utils');
 
 // ---------------------------------------------------------------------------
 // UX helpers
@@ -166,14 +166,34 @@ describe('uid', () => {
 // CATEGORIAS
 // ---------------------------------------------------------------------------
 
+describe('getIngredientIcon', () => {
+    test.each([
+        ['Salmão', 'Outros', '🐟'],
+        ['Queijo', 'Charcutaria, Queijos e Massa Fresca', '🧀']
+    ])('uses the chosen icon for %s without changing its category', (name, categoria, icon) => {
+        const ingredient = { name, categoria, icon };
+        expect(getIngredientIcon(ingredient)).toBe(icon);
+        expect(ingredient.categoria).toBe(categoria);
+    });
+    test('keeps category icons for ingredients without a manual choice', () => {
+        expect(getIngredientIcon({ categoria: 'Peixe' })).toBe('🐟');
+        expect(getIngredientIcon({ categoria: 'Lacticínios', icon: '' })).toBe('🥛');
+    });
+    test('keeps a chosen icon even without a known category', () => {
+        expect(getIngredientIcon({ icon: '🧀' })).toBe('🧀');
+        expect(getIngredientIcon({ categoria: 'Categoria antiga' })).toBe('🛒');
+        expect(getIngredientIcon(null)).toBe('🛒');
+    });
+});
+
 describe('CATEGORIAS', () => {
-    test('is an array of 10 strings', () => {
+    test('is an array of 11 strings', () => {
         expect(Array.isArray(CATEGORIAS)).toBe(true);
-        expect(CATEGORIAS).toHaveLength(10);
+        expect(CATEGORIAS).toHaveLength(11);
         CATEGORIAS.forEach(function(c) { expect(typeof c).toBe('string'); });
     });
-    test('last item is "Outros"', () => {
-        expect(CATEGORIAS[CATEGORIAS.length - 1]).toBe('Outros');
+    test('follows the shopping order', () => {
+        expect(CATEGORIAS).toEqual(['Lacticínios', 'Mercadoria Seca', 'Legumes e Vegetais', 'Fruta', 'Outros', 'Casa e Higiene', 'Congelados', 'Carne', 'Peixe', 'Charcutaria, Queijos e Massa Fresca', 'Pão e Bolos']);
     });
     test('no duplicate entries', () => {
         var unique = [...new Set(CATEGORIAS)];
@@ -189,42 +209,61 @@ describe('CATEGORIAS', () => {
 // ---------------------------------------------------------------------------
 
 describe('autoAssignCategoria', () => {
-    test('frango → Carne e Peixe', () => { expect(autoAssignCategoria('Frango')).toBe('Carne e Peixe'); });
-    test('salmão → Carne e Peixe (accented input)', () => { expect(autoAssignCategoria('Salmão')).toBe('Carne e Peixe'); });
-    test('bacalhau → Carne e Peixe', () => { expect(autoAssignCategoria('Bacalhau')).toBe('Carne e Peixe'); });
+    test('frango → Carne', () => { expect(autoAssignCategoria('Frango')).toBe('Carne'); });
+    test('salmão → Peixe (accented input)', () => { expect(autoAssignCategoria('Salmão')).toBe('Peixe'); });
+    test('bacalhau → Peixe', () => { expect(autoAssignCategoria('Bacalhau')).toBe('Peixe'); });
     test('leite → Lacticínios', () => { expect(autoAssignCategoria('Leite')).toBe('Lacticínios'); });
-    test('queijo → Lacticínios', () => { expect(autoAssignCategoria('Queijo')).toBe('Lacticínios'); });
-    test('fiambre → Charcutaria', () => { expect(autoAssignCategoria('Fiambre')).toBe('Charcutaria'); });
-    test('chouriço → Charcutaria (accented)', () => { expect(autoAssignCategoria('Chouriço')).toBe('Charcutaria'); });
+    test('queijo → Charcutaria, Queijos e Massa Fresca', () => { expect(autoAssignCategoria('Queijo')).toBe('Charcutaria, Queijos e Massa Fresca'); });
+    test('massa fresca → Charcutaria, Queijos e Massa Fresca', () => { expect(autoAssignCategoria('Massa fresca')).toBe('Charcutaria, Queijos e Massa Fresca'); });
+    test('fiambre → Charcutaria, Queijos e Massa Fresca', () => { expect(autoAssignCategoria('Fiambre')).toBe('Charcutaria, Queijos e Massa Fresca'); });
+    test('chouriço → Charcutaria, Queijos e Massa Fresca (accented)', () => { expect(autoAssignCategoria('Chouriço')).toBe('Charcutaria, Queijos e Massa Fresca'); });
+    test('ervilhas congeladas → Congelados', () => { expect(autoAssignCategoria('Ervilhas congeladas')).toBe('Congelados'); });
+    test('gelado → Congelados', () => { expect(autoAssignCategoria('Gelado')).toBe('Congelados'); });
     test('banana → Fruta', () => { expect(autoAssignCategoria('Banana')).toBe('Fruta'); });
-    test('esparguete → Massas e Conservas', () => { expect(autoAssignCategoria('Esparguete')).toBe('Massas e Conservas'); });
-    test('arroz → Massas e Conservas', () => { expect(autoAssignCategoria('Arroz')).toBe('Massas e Conservas'); });
-    test('pão → Pão e Sobremesas (accented)', () => { expect(autoAssignCategoria('Pão')).toBe('Pão e Sobremesas'); });
-    test('chocolate → Pão e Sobremesas', () => { expect(autoAssignCategoria('Chocolate')).toBe('Pão e Sobremesas'); });
-    test('azeite → Condimentos', () => { expect(autoAssignCategoria('Azeite')).toBe('Condimentos'); });
+    test('esparguete → Mercadoria Seca', () => { expect(autoAssignCategoria('Esparguete')).toBe('Mercadoria Seca'); });
+    test('arroz → Mercadoria Seca', () => { expect(autoAssignCategoria('Arroz')).toBe('Mercadoria Seca'); });
+    test('pão → Pão e Bolos (accented)', () => { expect(autoAssignCategoria('Pão')).toBe('Pão e Bolos'); });
+    test('chocolate → Mercadoria Seca', () => { expect(autoAssignCategoria('Chocolate')).toBe('Mercadoria Seca'); });
+    test('azeite → Mercadoria Seca', () => { expect(autoAssignCategoria('Azeite')).toBe('Mercadoria Seca'); });
     test('alho → Legumes e Vegetais', () => { expect(autoAssignCategoria('Alho')).toBe('Legumes e Vegetais'); });
     test('cenoura → Legumes e Vegetais', () => { expect(autoAssignCategoria('Cenoura')).toBe('Legumes e Vegetais'); });
     test('unknown → Outros', () => { expect(autoAssignCategoria('Ingrediente Misterioso')).toBe('Outros'); });
     test('null → Outros', () => { expect(autoAssignCategoria(null)).toBe('Outros'); });
-    test('case insensitive', () => { expect(autoAssignCategoria('FRANGO')).toBe('Carne e Peixe'); });
+    test('case insensitive', () => { expect(autoAssignCategoria('FRANGO')).toBe('Carne'); });
     test('all results are in CATEGORIAS', () => {
         ['Frango','Leite','Fiambre','Banana','Esparguete','Pão','Azeite','Cenoura'].forEach(function(n) {
             expect(CATEGORIAS).toContain(autoAssignCategoria(n));
         });
     });
     // EN ingredient names (bilingual regex coverage)
-    test('Chicken → Carne e Peixe', () => { expect(autoAssignCategoria('Chicken')).toBe('Carne e Peixe'); });
-    test('Salmon → Carne e Peixe', () => { expect(autoAssignCategoria('Salmon')).toBe('Carne e Peixe'); });
+    test('Chicken → Carne', () => { expect(autoAssignCategoria('Chicken')).toBe('Carne'); });
+    test('Salmon → Peixe', () => { expect(autoAssignCategoria('Salmon')).toBe('Peixe'); });
     test('Milk → Lacticínios', () => { expect(autoAssignCategoria('Milk')).toBe('Lacticínios'); });
-    test('Cheese → Lacticínios', () => { expect(autoAssignCategoria('Cheese')).toBe('Lacticínios'); });
-    test('Bread → Pão e Sobremesas', () => { expect(autoAssignCategoria('Bread')).toBe('Pão e Sobremesas'); });
+    test('Cheese → Charcutaria, Queijos e Massa Fresca', () => { expect(autoAssignCategoria('Cheese')).toBe('Charcutaria, Queijos e Massa Fresca'); });
+    test('Bread → Pão e Bolos', () => { expect(autoAssignCategoria('Bread')).toBe('Pão e Bolos'); });
     // Household items
     test.each([
         'Papel higiénico', 'Guardanapos', 'Rolo de cozinha', 'Detergente loiça', 'Lixívia',
         'Sacos do lixo', 'Esponjas', 'Gel de banho', 'Champô', 'Pasta de dentes', 'Toalhitas'
     ])('%s → Casa e Higiene', (n) => { expect(autoAssignCategoria(n)).toBe('Casa e Higiene'); });
-    test('pasta (food) still → Massas e Conservas', () => { expect(autoAssignCategoria('Pasta')).toBe('Massas e Conservas'); });
-    test('sal still → Condimentos', () => { expect(autoAssignCategoria('Sal')).toBe('Condimentos'); });
+    test('pasta (food) still → Mercadoria Seca', () => { expect(autoAssignCategoria('Pasta')).toBe('Mercadoria Seca'); });
+    test('sal still → Mercadoria Seca', () => { expect(autoAssignCategoria('Sal')).toBe('Mercadoria Seca'); });
+    test('lentils → Mercadoria Seca', () => { expect(autoAssignCategoria('Lentils')).toBe('Mercadoria Seca'); });
+});
+
+describe('normalizeIngredientCategory', () => {
+    test('reclassifies ingredients from the former combined meat and fish category', () => {
+        expect(normalizeIngredientCategory('Carne e Peixe', 'Frango')).toBe('Carne');
+        expect(normalizeIngredientCategory('Carne e Peixe', 'Salmão')).toBe('Peixe');
+    });
+    test('maps recognized ingredients from other removed categories', () => {
+        expect(normalizeIngredientCategory('Charcutaria', 'Chouriço')).toBe('Charcutaria, Queijos e Massa Fresca');
+        expect(normalizeIngredientCategory('Condimentos', 'Azeite')).toBe('Mercadoria Seca');
+    });
+    test('preserves current categories and falls back for unknown legacy values', () => {
+        expect(normalizeIngredientCategory('Peixe', 'Salmão')).toBe('Peixe');
+        expect(normalizeIngredientCategory('Categoria antiga', 'Ingrediente Misterioso')).toBe('Outros');
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -239,7 +278,7 @@ const cooked = (name, status) => ({ day: 'X', recipe: { name: name }, status: st
 describe('getHouseLocation', () => {
     test('dairy → frigo', () => { expect(getHouseLocation('Lacticínios')).toBe('frigo'); });
     test('fruit → frescos', () => { expect(getHouseLocation('Fruta')).toBe('frescos'); });
-    test('pasta → despensa', () => { expect(getHouseLocation('Massas e Conservas')).toBe('despensa'); });
+    test('pasta → despensa', () => { expect(getHouseLocation('Mercadoria Seca')).toBe('despensa'); });
     test('household → casa', () => { expect(getHouseLocation('Casa e Higiene')).toBe('casa'); });
     test('unknown → outros', () => { expect(getHouseLocation('???')).toBe('outros'); });
     test('every category has a location', () => {
