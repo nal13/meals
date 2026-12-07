@@ -1606,6 +1606,10 @@ header h1 { font-size: 1.15rem; }
 .week-date-label.is-link { cursor: pointer; text-decoration: underline dotted; }
 .week-nav-btn:disabled { opacity: .3; cursor: default; }
 #week-propose-btn:disabled { opacity: .45; cursor: not-allowed; }
+.day-hide-btn { margin-left: auto; width: 26px; height: 26px; font-size: .8rem; color: var(--muted); opacity: .6; }
+.day-hide-btn:hover { opacity: 1; color: var(--accent); }
+.day-hide-btn + .day-remove-btn { margin-left: 0; }
+.day-card.day-hidden { opacity: .55; border-style: dashed; }
 .day-remove-btn { margin-left: auto; width: 26px; height: 26px; font-size: .8rem; color: var(--muted); opacity: .6; }
 .day-remove-btn:hover { opacity: 1; color: var(--danger, #cf222e); }
 .day-add-card {
@@ -1621,6 +1625,20 @@ header h1 { font-size: 1.15rem; }
     min-height: 90px;
 }
 .day-add-card:hover { color: var(--accent); border-color: var(--accent); }
+
+.week-past-toggle {
+    grid-column: 1 / -1;
+    justify-self: start;
+    background: none;
+    border: none;
+    padding: .2rem 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.week-past-toggle:hover { color: var(--accent); }
 
 .day-card { transition: border-color .15s, background .15s; }
 .day-card.day-filled { border-color: var(--border); }

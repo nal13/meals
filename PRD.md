@@ -46,12 +46,13 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 
 - Abas: **Semana · Lista · Receitas**. Ao abrir, a app vai para a Lista se houver itens por comprar; caso contrário abre a Semana
 - Badge na aba Lista com o nº de itens por comprar
-- Ações destrutivas (apagar receita/ingrediente, limpar lista/semana, remover item) não pedem confirmação: mostram um toast com **Desfazer**
+- Ações destrutivas (apagar receita/ingrediente, limpar comprados/semana, remover item) não pedem confirmação: mostram um toast com **Desfazer**
 - Erros de validação aparecem como toast (sem `alert()`)
 
 ### 5.1 Módulo: Semana
 
 - Grelha com dias flexíveis: ao fechar a semana nasce uma nova com 7 dias a começar no dia de hoje (ex.: dia das compras); o dia de hoje fica destacado
+- Cada dia pode ser escondido a pedido (✓ — ex.: refeição já feita, mesmo fora do dia planeado); os escondidos podem ser mostrados de novo e são limpos ao fechar a semana
 - Cada dia pode ser removido (−, com Desfazer) e o cartão **+ dia** acrescenta o dia a seguir ao último
 - Uma refeição por dia (cozinha-se para o jantar e o almoço do dia seguinte); não é esperado planear todos os dias
 - Cada dia tem um botão "Escolher refeição" que abre o picker
@@ -84,7 +85,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - Marcar itens como comprados (move para secção "Já comprado")
 - Resumo mensal agrega quantidades por artigo apenas quando são marcados como comprados; o registo guarda data, artigo e quantidade
 - Modo de edição inline de quantidades
-- Botão **Limpar lista**
+- Botão **Terminar compras** — remove da lista os itens já comprados (os por comprar ficam); também acontece ao fechar a semana
 
 ### 5.4 Módulo: Receitas
 
