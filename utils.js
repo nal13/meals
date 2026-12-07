@@ -688,7 +688,92 @@ function countWeekStatuses(entry) {
     return counts;
 }
 
+// ---- Post-meal rating & prep time --------------------------------------------
+
+var RATING_LEVELS = [
+    { key: 'bad',   icon: '😕', label: 'Fraca' },
+    { key: 'ok',    icon: '🙂', label: 'OK' },
+    { key: 'great', icon: '😋', label: 'Muito boa' },
+    { key: 'wow',   icon: '🤩', label: 'Surpreendeu' }
+];
+// 120 is the "more than 1 h 30" option.
+var PREP_TIME_OPTIONS = [15, 30, 45, 60, 75, 90, 120];
+// Only the most recent times count, so the typical time follows how the recipe is cooked now.
+var PREP_TIME_RECENT = 5;
+
+function getRatingLevel(key) {
+    for (var i = 0; i < RATING_LEVELS.length; i++) if (RATING_LEVELS[i].key === key) return RATING_LEVELS[i];
+    return null;
+}
+
+function formatPrepMin(min) {
+    if (!min) return '';
+    if (min > 90) return '+1 h 30';
+    if (min < 60) return min + ' min';
+    var rest = min - 60;
+    return '1 h' + (rest ? ' ' + rest : '');
+}
+
+/** Snaps any minute value to the closest PREP_TIME_OPTIONS value (null for empty/invalid). */
+function snapPrepMin(min) {
+    var n = Number(min);
+    if (!n || n <= 0) return null;
+    var best = PREP_TIME_OPTIONS[0];
+    PREP_TIME_OPTIONS.forEach(function(o) { if (Math.abs(o - n) < Math.abs(best - n)) best = o; });
+    return best;
+}
+
+/**
+ * Ratings and prep times per recipe from history entries (most recent first).
+ * Only cooked slots count.
+ * Returns { rid: { counts: { bad, ok, great, wow }, total, times: [min, …], notes: [{ note, date, rating }, …] } }.
+ */
+function computeRatingStats(recipes, history) {
+    var out = {};
+    (history || []).forEach(function(entry) {
+        ((entry && entry.week) || []).forEach(function(slot) {
+            if (!slotWasCooked(slot) || (!slot.rating && !slot.min && !slot.note)) return;
+            var rid = matchHistoryRecipe(slot.recipe, recipes);
+            if (!rid) return;
+            var s = out[rid] || (out[rid] = { counts: { bad: 0, ok: 0, great: 0, wow: 0 }, total: 0, times: [], notes: [] });
+            if (getRatingLevel(slot.rating)) { s.counts[slot.rating]++; s.total++; }
+            if (slot.min > 0) s.times.push(slot.min);
+            if (slot.note) s.notes.push({ note: slot.note, date: slot.date || null, rating: slot.rating || null });
+        });
+    });
+    return out;
+}
+
+/** Most ratings are "Fraca": the recipe goes to the end of the suggestions. */
+function isPoorlyRated(stat) {
+    return !!stat && stat.total > 0 && stat.counts.bad * 2 > stat.total;
+}
+
+/** Typical prep time: median of the latest recorded times, else the recipe's estimate, else null. */
+function typicalPrepMin(stat, recipe) {
+    var times = ((stat && stat.times) || []).slice(0, PREP_TIME_RECENT).sort(function(a, b) { return a - b; });
+    if (times.length) {
+        var mid = Math.floor(times.length / 2);
+        return snapPrepMin(times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2);
+    }
+    return snapPrepMin(recipe && recipe.prepMin);
+}
+
+function isQuickPrep(min) {
+    return !!min && min <= 30;
+}
+
+/** Most frequent rating key (ties go to the better level), or null without ratings. */
+function topRating(stat) {
+    if (!stat || !stat.total) return null;
+    var best = null;
+    RATING_LEVELS.forEach(function(l) {
+        if (stat.counts[l.key] && (!best || stat.counts[l.key] >= stat.counts[best])) best = l.key;
+    });
+    return best;
+}
+
 // CommonJS export (used by Jest tests); no-op in browser
 if (typeof module !== 'undefined') {
-    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, INGREDIENT_UNITS: INGREDIENT_UNITS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, formatIngredientQuantity: formatIngredientQuantity, summarizePurchasesForMonth: summarizePurchasesForMonth, findDuplicateIngredients: findDuplicateIngredients, ingredientUnitsConflict: ingredientUnitsConflict, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, getWeekStartDate: getWeekStartDate, weekDateKey: weekDateKey, formatWeekRange: formatWeekRange, formatDateRange: formatDateRange, dateKey: dateKey, parseDateKey: parseDateKey, createCycleDates: createCycleDates, appendCycleDay: appendCycleDay, removeDayFromMap: removeDayFromMap, suggestWeekAssignments: suggestWeekAssignments, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, slotStatus: slotStatus, countWeekStatuses: countWeekStatuses };
+    module.exports = { DEFAULT_ICONS: DEFAULT_ICONS, ICON_RULES: ICON_RULES, CATEGORIAS: CATEGORIAS, CATEGORIA_ICONS: CATEGORIA_ICONS, INGREDIENT_ICONS: INGREDIENT_ICONS, INGREDIENT_UNITS: INGREDIENT_UNITS, CATEGORIA_RULES: CATEGORIA_RULES, PT_EN_SYNONYMS: PT_EN_SYNONYMS, autoAssignIcon: autoAssignIcon, autoAssignCategoria: autoAssignCategoria, normalizeIngredientCategory: normalizeIngredientCategory, getIngredientIcon: getIngredientIcon, formatIngredientQuantity: formatIngredientQuantity, summarizePurchasesForMonth: summarizePurchasesForMonth, findDuplicateIngredients: findDuplicateIngredients, ingredientUnitsConflict: ingredientUnitsConflict, getEnSynonym: getEnSynonym, esc: esc, uid: uid, slugId: slugId, getRecipeFoodType: getRecipeFoodType, weekdayIndex: weekdayIndex, getWeekStartDate: getWeekStartDate, weekDateKey: weekDateKey, formatWeekRange: formatWeekRange, formatDateRange: formatDateRange, dateKey: dateKey, parseDateKey: parseDateKey, createCycleDates: createCycleDates, appendCycleDay: appendCycleDay, removeDayFromMap: removeDayFromMap, suggestWeekAssignments: suggestWeekAssignments, countPlannedMeals: countPlannedMeals, pickStartTab: pickStartTab, plural: plural, DAY_MS: DAY_MS, TIER_RULES: TIER_RULES, HOUSE_LOCATIONS: HOUSE_LOCATIONS, getHouseLocation: getHouseLocation, matchHistoryRecipe: matchHistoryRecipe, slotWasCooked: slotWasCooked, computeRecipeStats: computeRecipeStats, timeAgoLabel: timeAgoLabel, DEFAULT_RECURRING_EVERY: DEFAULT_RECURRING_EVERY, recurringDaysLeft: recurringDaysLeft, isRecurringDue: isRecurringDue, updateRecurringOnPurchase: updateRecurringOnPurchase, updateHaveStats: updateHaveStats, usuallyHave: usuallyHave, nextWeekStatus: nextWeekStatus, slotStatus: slotStatus, countWeekStatuses: countWeekStatuses, RATING_LEVELS: RATING_LEVELS, PREP_TIME_OPTIONS: PREP_TIME_OPTIONS, getRatingLevel: getRatingLevel, formatPrepMin: formatPrepMin, snapPrepMin: snapPrepMin, computeRatingStats: computeRatingStats, isPoorlyRated: isPoorlyRated, typicalPrepMin: typicalPrepMin, isQuickPrep: isQuickPrep, topRating: topRating };
 }

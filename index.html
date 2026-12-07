@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Refeições">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 
@@ -210,6 +210,10 @@
                 </div>
                 <div id="icon-picker" class="icon-picker"></div>
             </div>
+            <div class="prep-field">
+                <span class="field-label">Tempo previsto <span class="optional-badge">Opcional</span></span>
+                <div class="rate-times" id="recipe-prep-chips"></div>
+            </div>
             <div class="ingredients-header">
                 <span class="field-label">Ingredientes</span>
                 <button class="btn-outline ingredient-add-plus" id="add-ingredient-row" title="Adicionar ingrediente">+</button>
@@ -258,6 +262,7 @@
             <input type="search" id="picker-search" class="picker-search" placeholder="Pesquisar receita…" autocomplete="off">
             <div class="picker-filters" id="picker-filters">
                 <button class="filter-chip active" data-filter="all">Todas</button>
+                <button class="filter-chip hidden" data-filter="quick" title="At&eacute; 30 min">⚡ Rápidas</button>
                 <button class="filter-chip" data-filter="peixe">🐟 Peixe</button>
                 <button class="filter-chip" data-filter="carne">🍗 Carne</button>
                 <button class="filter-chip" data-filter="vegetariano">🥦 Vegetariano</button>
@@ -357,13 +362,40 @@
             <button class="modal-close" id="week-close-x" aria-label="Fechar">&#x2715;</button>
         </div>
         <div class="modal-body">
-            <p class="gerar-intro">Toca num dia para mudar: ✅ feito → ❌ não feito. Isto ajuda a app a perceber quais são as vossas receitas habituais.</p>
+            <p class="gerar-intro">Toca num dia para mudar: ✅ feito → ❌ não feito. Isto ajuda a app a perceber quais são as vossas receitas habituais. Em ☆ podes ainda dizer como correu e quanto tempo demorou (opcional).</p>
             <div id="week-close-list" class="wc-list"></div>
             <label class="wc-carry hidden" id="week-close-carry-wrap"><input type="checkbox" id="week-close-carry"> Levar as não feitas para a próxima semana (os ingredientes já devem estar em casa)</label>
         </div>
         <div class="modal-footer">
             <button class="btn-outline" id="week-close-cancel">Cancelar</button>
             <button class="btn-primary" id="week-close-confirm">Fechar semana</button>
+        </div>
+    </div>
+</div>
+
+<!-- Avaliar refeição (opcional) -->
+<div class="modal-overlay hidden" id="rate-overlay">
+    <div class="picker-sheet rate-sheet">
+        <div class="picker-handle"></div>
+        <div class="picker-header">
+            <div>
+                <span id="rate-title"></span>
+                <div class="rate-sub" id="rate-sub"></div>
+            </div>
+            <button class="modal-close" id="rate-close" aria-label="Fechar">&#x2715;</button>
+        </div>
+        <div class="rate-body">
+            <div class="rate-q">Como correu?</div>
+            <div class="rate-levels" id="rate-levels"></div>
+            <div class="rate-q">Quanto tempo demorou? <span class="optional-badge">Opcional</span></div>
+            <div class="rate-times" id="rate-times"></div>
+            <div class="rate-hint" id="rate-hint"></div>
+            <label class="rate-q" for="rate-note">Coment&aacute;rio <span class="optional-badge">Opcional</span></label>
+            <textarea class="rate-note" id="rate-note" rows="2" maxlength="200" placeholder="Ex.: ficou salgado, da pr&oacute;xima p&ocirc;r menos sal"></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-outline" id="rate-cancel">Cancelar</button>
+            <button class="btn-primary" id="rate-save">Guardar</button>
         </div>
     </div>
 </div>
@@ -391,8 +423,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-<script src="utils.js?v=14"></script>
-<script src="script.js?v=14"></script>
+<script src="utils.js?v=18"></script>
+<script src="script.js?v=18"></script>
 <script>
     if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         window.addEventListener('load', function () {

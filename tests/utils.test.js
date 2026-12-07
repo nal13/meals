@@ -1,6 +1,6 @@
 'use strict';
 
-const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, normalizeIngredientCategory, getIngredientIcon, formatIngredientQuantity, summarizePurchasesForMonth, findDuplicateIngredients, ingredientUnitsConflict, getRecipeFoodType, getEnSynonym, weekdayIndex, getWeekStartDate, weekDateKey, createCycleDates, parseDateKey, appendCycleDay, removeDayFromMap, suggestWeekAssignments, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses } = require('../utils');
+const { autoAssignIcon, esc, uid, DEFAULT_ICONS, CATEGORIAS, autoAssignCategoria, normalizeIngredientCategory, getIngredientIcon, formatIngredientQuantity, summarizePurchasesForMonth, findDuplicateIngredients, ingredientUnitsConflict, getRecipeFoodType, getEnSynonym, weekdayIndex, getWeekStartDate, weekDateKey, createCycleDates, parseDateKey, appendCycleDay, removeDayFromMap, suggestWeekAssignments, countPlannedMeals, pickStartTab, plural, DAY_MS, HOUSE_LOCATIONS, getHouseLocation, matchHistoryRecipe, slotWasCooked, computeRecipeStats, timeAgoLabel, DEFAULT_RECURRING_EVERY, recurringDaysLeft, isRecurringDue, updateRecurringOnPurchase, updateHaveStats, usuallyHave, nextWeekStatus, countWeekStatuses, computeRatingStats, isPoorlyRated, typicalPrepMin, formatPrepMin, isQuickPrep, topRating } = require('../utils');
 
 describe('week date helpers', () => {
     test('returns Monday as the start of the week', () => {
@@ -545,6 +545,72 @@ describe('week status helpers', () => {
     test('countWeekStatuses counts legacy "out" as not made', () => {
         const e = { week: [cooked('A'), cooked('B', 'skip'), cooked('C', 'out'), cooked('D', 'done'), { day: 'X', recipe: null }] };
         expect(countWeekStatuses(e)).toEqual({ done: 2, skip: 2 });
+    });
+});
+
+describe('post-meal rating & prep time', () => {
+    const recipes = { bac: { name: 'Bacalhau' }, car: { name: 'Caril', prepMin: 40 }, fra: { name: 'Frango' } };
+    const rated = (name, rating, min, status) => Object.assign(cooked(name, status), { rating, min });
+    const history = [
+        entry(7,  [rated('Bacalhau', 'wow', 30), rated('Caril', 'bad', 45), rated('Frango', 'great', 60, 'skip')]),
+        entry(14, [rated('Bacalhau', 'great', 45), rated('Caril', 'bad'), cooked('Frango')]),
+        entry(21, [rated('Caril', 'ok', 60), rated('Bacalhau', 'nope', 15)])
+    ];
+    const stats = computeRatingStats(recipes, history);
+
+    test('counts ratings of cooked meals only, ignoring unknown levels', () => {
+        expect(stats.bac.counts).toEqual({ bad: 0, ok: 0, great: 1, wow: 1 });
+        expect(stats.bac.total).toBe(2);
+        expect(stats.fra).toBeUndefined();
+    });
+    test('keeps times most recent first, even without a rating', () => {
+        expect(stats.bac.times).toEqual([30, 45, 15]);
+        expect(stats.car.times).toEqual([45, 60]);
+    });
+    test('isPoorlyRated needs a majority of "Fraca"', () => {
+        expect(isPoorlyRated(stats.car)).toBe(true);
+        expect(isPoorlyRated(stats.bac)).toBe(false);
+        expect(isPoorlyRated({ counts: { bad: 1, ok: 1, great: 0, wow: 0 }, total: 2 })).toBe(false);
+        expect(isPoorlyRated(undefined)).toBe(false);
+    });
+    test('typicalPrepMin uses the median of recorded times, snapped to an option', () => {
+        expect(typicalPrepMin(stats.bac, recipes.bac)).toBe(30);
+        expect(typicalPrepMin(stats.car, recipes.car)).toBe(45);
+    });
+    test('typicalPrepMin only looks at the latest 5 times', () => {
+        expect(typicalPrepMin({ times: [15, 15, 15, 90, 90, 90, 90] })).toBe(15);
+    });
+    test('typicalPrepMin falls back to the recipe estimate, then null', () => {
+        expect(typicalPrepMin(undefined, recipes.car)).toBe(45);
+        expect(typicalPrepMin({ times: [] }, recipes.bac)).toBeNull();
+    });
+    test('formatPrepMin', () => {
+        expect(formatPrepMin(15)).toBe('15 min');
+        expect(formatPrepMin(60)).toBe('1 h');
+        expect(formatPrepMin(75)).toBe('1 h 15');
+        expect(formatPrepMin(90)).toBe('1 h 30');
+        expect(formatPrepMin(120)).toBe('+1 h 30');
+        expect(formatPrepMin(null)).toBe('');
+    });
+    test('keeps notes of cooked meals, most recent first', () => {
+        const withNote = (name, note, status) => Object.assign(cooked(name, status), { note });
+        const s = computeRatingStats(recipes, [
+            entry(7, [withNote('Bacalhau', 'Menos sal'), withNote('Caril', 'Não feito', 'skip')]),
+            entry(14, [rated('Bacalhau', 'ok'), withNote('Bacalhau', 'Ótimo')])
+        ]);
+        expect(s.bac.notes.map(n => n.note)).toEqual(['Menos sal', 'Ótimo']);
+        expect(s.car).toBeUndefined();
+    });
+    test('isQuickPrep is up to 30 min', () => {
+        expect(isQuickPrep(30)).toBe(true);
+        expect(isQuickPrep(45)).toBe(false);
+        expect(isQuickPrep(null)).toBe(false);
+    });
+    test('topRating is the most frequent level, ties to the better one', () => {
+        expect(topRating(stats.bac)).toBe('wow');
+        expect(topRating(stats.car)).toBe('bad');
+        expect(topRating({ counts: { bad: 0, ok: 2, great: 1, wow: 0 }, total: 3 })).toBe('ok');
+        expect(topRating(undefined)).toBeNull();
     });
 });
 

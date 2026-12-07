@@ -43,7 +43,8 @@ var monthlySummaryDate = new Date(new Date().getFullYear(), new Date().getMonth(
 var weekExtras        = []; // { id, ingId, name } — extras added in Semana tab, included on Gerar Lista
 var weekTempRecipes   = {}; // { tempId: { name, icon, ingredients:[{ingId?,name?,qty}] } }
 var weekCarried       = {}; // { dayIdx: recipeId } — carried over from last week (ingredients probably at home)
-var weekHiddenDays    = []; // [ dateKey ] — days hidden on demand (e.g. meal already eaten)
+var weekHiddenDays    = []; // [ dateKey ] — days marked "Feita" (meal already eaten), collapsed in the grid
+var weekRatings       = {}; // { dateKey: { rid, rating?, min? } } — optional post-meal rating / prep time
 var _showHiddenDays   = false;
 var weekHistory = [];  // last 20 snapshots, most-recent first
 var pendingPickerDay = null;
@@ -171,6 +172,7 @@ function cycleData() {
         tempRecipes: weekTempRecipes,
         carried: weekCarried,
         hidden: weekHiddenDays,
+        ratings: weekRatings,
         listGeneratedAt: cycleListGeneratedAt
     };
 }
@@ -185,6 +187,11 @@ function saveWeek(w) {
     pruneWeekTempRecipes(week);
     Object.keys(weekCarried).forEach(function(d) { if (week[d] !== weekCarried[d]) delete weekCarried[d]; });
     weekHiddenDays = weekHiddenDays.filter(function(k) { return weekDates.indexOf(k) !== -1; });
+    // A rating belongs to the recipe that was on that day; drop it if the day changed.
+    Object.keys(weekRatings).forEach(function(k) {
+        var idx = weekDates.indexOf(k);
+        if (idx === -1 || week[String(idx)] !== weekRatings[k].rid) delete weekRatings[k];
+    });
     persistCycle();
 }
 function saveIngredients(dict) { db.collection('data').doc('ingredients').set({ dict: dict }).catch(console.error); }
@@ -198,6 +205,7 @@ function loadCycle(data) {
     weekTempRecipes = data.tempRecipes || {};
     weekCarried = data.carried || {};
     weekHiddenDays = (data.hidden || []).slice();
+    weekRatings = Object.assign({}, data.ratings || {});
     cycleListGeneratedAt = typeof data.listGeneratedAt === 'number' ? data.listGeneratedAt : null;
 }
 
@@ -295,6 +303,7 @@ function removeCycleDay(idx) {
         week: Object.assign({}, week),
         carried: Object.assign({}, weekCarried),
         hidden: weekHiddenDays.slice(),
+        ratings: Object.assign({}, weekRatings),
         temp: Object.assign({}, weekTempRecipes)
     };
     var label = getCycleDayName(idx) + ' ' + formatShortDate(getCycleDayDate(idx));
@@ -304,7 +313,7 @@ function removeCycleDay(idx) {
     saveWeek(week);
     renderWeekView();
     showUndoToast('Dia removido \u00b7 ' + label, function() {
-        weekDates = snap.dates; week = snap.week; weekCarried = snap.carried; weekTempRecipes = snap.temp; weekHiddenDays = snap.hidden;
+        weekDates = snap.dates; week = snap.week; weekCarried = snap.carried; weekTempRecipes = snap.temp; weekHiddenDays = snap.hidden; weekRatings = snap.ratings;
         saveWeek(week);
         renderWeekView();
     });
@@ -313,17 +322,218 @@ function removeCycleDay(idx) {
 function toggleHiddenDay(key) {
     if (weekIsHistorical) return;
     var i = weekHiddenDays.indexOf(key);
+    var idx = weekDates.indexOf(key);
+    var recipe = idx === -1 ? null : getWeekRecipeById(week[String(idx)]);
     if (i === -1) {
+        // Any day with a meal is rated first; the day only collapses after "Marcar feita".
+        if (recipe) { openRateSheet(idx, null, { markDone: true }); return; }
         weekHiddenDays.push(key);
         saveWeek(week);
         buildWeekGrid();
-        showUndoToast('Dia escondido', function() { toggleHiddenDay(key); });
+        showUndoToast('\u2713 ' + (recipe ? recipe.name + ' feita' : getCycleDayName(idx) + ' feito'), function() { toggleHiddenDay(key); });
     } else {
+        var prevRating = weekRatings[key];
         weekHiddenDays.splice(i, 1);
+        delete weekRatings[key];
         saveWeek(week);
         buildWeekGrid();
+        if (prevRating) {
+            showUndoToast('\u201cFeita\u201d anulada', function() {
+                weekHiddenDays.push(key);
+                weekRatings[key] = prevRating;
+                saveWeek(week);
+                buildWeekGrid();
+            });
+        }
     }
 }
+
+// ---- Rating & prep time ------------------------------------------------------
+
+// Ratings of the current cycle count straight away, before the week is closed.
+function getRatingStats() {
+    var current = { week: [] };
+    weekDates.forEach(function(key, i) {
+        var r = weekRatings[key];
+        var rid = week[String(i)];
+        if (!r || r.rid !== rid || !recipes[rid]) return;
+        current.week.push({ recipe: { id: rid, name: recipes[rid].name }, status: 'done', date: key, rating: r.rating, min: r.min, note: r.note });
+    });
+    return computeRatingStats(recipes, [current].concat(weekHistory));
+}
+
+function getRecipePrepMin(rid, ratingStats) {
+    return recipes[rid] ? typicalPrepMin((ratingStats || getRatingStats())[rid], recipes[rid]) : null;
+}
+
+/** "😋 ×4 · 🙂 ×1" pills (best level first) and "⏱ ~30 min"; empty when there is no data. */
+function appendRatingPills(container, stat, prepMin) {
+    if (stat && stat.total) {
+        RATING_LEVELS.slice().reverse().forEach(function(l) {
+            var n = stat.counts[l.key];
+            if (!n) return;
+            var pill = document.createElement('span');
+            pill.className = 'pill pill-rating pill-rating-' + l.key;
+            pill.textContent = l.icon + ' \u00d7' + n;
+            pill.title = l.label;
+            container.appendChild(pill);
+        });
+    }
+    if (prepMin) {
+        var t = document.createElement('span');
+        t.className = 'pill pill-prep';
+        t.textContent = '\u23f1 ~' + formatPrepMin(prepMin);
+        t.title = 'Tempo habitual de prepara\u00e7\u00e3o';
+        container.appendChild(t);
+    }
+}
+
+function ratingEntryLabel(entry) {
+    var parts = [];
+    var level = entry && getRatingLevel(entry.rating);
+    if (level) parts.push(level.icon);
+    if (entry && entry.min) parts.push(formatPrepMin(entry.min));
+    if (entry && entry.note) parts.push('\ud83d\udcac');
+    return parts.join(' \u00b7 ');
+}
+
+/** "😋 7/12: Menos sal" list of the latest comments; nothing when there are none. */
+function appendRatingNotes(container, stat) {
+    var notes = ((stat && stat.notes) || []).slice(0, 3);
+    if (!notes.length) return;
+    var box = document.createElement('div');
+    box.className = 'rating-notes';
+    var h = document.createElement('div');
+    h.className = 'rating-notes-title';
+    h.textContent = '\ud83d\udcac Coment\u00e1rios';
+    box.appendChild(h);
+    notes.forEach(function(n) {
+        var p = document.createElement('div');
+        p.className = 'rating-note';
+        var level = getRatingLevel(n.rating);
+        var date = n.date ? formatShortDate(parseDateKey(n.date)) : '';
+        var meta = [level ? level.icon : '', date].filter(Boolean).join(' ');
+        p.textContent = (meta ? meta + ': ' : '') + n.note;
+        box.appendChild(p);
+    });
+    container.appendChild(box);
+}
+
+var rateOverlay = document.getElementById('rate-overlay');
+var _rateKey = null;
+var _rateDraft = null;
+var _rateOnSave = null;
+var _rateMarkDone = false;
+
+function openRateSheet(idx, onSave, opts) {
+    if (weekIsHistorical) return;
+    var key = weekDates[idx];
+    var rid = week[String(idx)];
+    var recipe = getWeekRecipeById(rid);
+    if (!key || !recipe) return;
+    var existing = weekRatings[key] && weekRatings[key].rid === rid ? weekRatings[key] : {};
+    var typical = getRecipePrepMin(rid);
+    _rateKey = key;
+    _rateOnSave = onSave || null;
+    _rateMarkDone = !!(opts && opts.markDone);
+    // The typical time is only a hint; it's recorded only if the cook taps it.
+    _rateDraft = { rid: rid, rating: existing.rating || null, min: existing.min || null, typical: typical || null };
+    document.getElementById('rate-note').value = existing.note || '';
+    document.getElementById('rate-title').textContent = (recipe.icon ? recipe.icon + ' ' : '') + recipe.name;
+    var when = getCycleDayName(idx) + ', ' + formatShortDate(getCycleDayDate(idx));
+    document.getElementById('rate-sub').textContent = _rateMarkDone ? 'Marcar como feita \u00b7 ' + when : 'Feita ' + when.charAt(0).toLowerCase() + when.slice(1);
+    document.getElementById('rate-hint').textContent = typical
+        ? 'Costuma levar ~' + formatPrepMin(typical) + ' (tracejado). S\u00f3 fica registado se tocares num valor \u2014 se n\u00e3o sabes, deixa em branco.'
+        : 'Se n\u00e3o sabes, deixa em branco.';
+    renderRateSheet();
+    rateOverlay.classList.remove('hidden');
+}
+
+function renderRateSheet() {
+    var levels = document.getElementById('rate-levels');
+    levels.innerHTML = '';
+    RATING_LEVELS.forEach(function(l) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rate-level' + (_rateDraft.rating === l.key ? ' active' : '');
+        b.setAttribute('aria-pressed', _rateDraft.rating === l.key ? 'true' : 'false');
+        var e = document.createElement('span');
+        e.className = 'rate-level-icon';
+        e.textContent = l.icon;
+        var t = document.createElement('span');
+        t.className = 'rate-level-label';
+        t.textContent = l.label;
+        b.appendChild(e); b.appendChild(t);
+        b.addEventListener('click', function() {
+            _rateDraft.rating = _rateDraft.rating === l.key ? null : l.key;
+            renderRateSheet();
+        });
+        levels.appendChild(b);
+    });
+    var times = document.getElementById('rate-times');
+    times.innerHTML = '';
+    PREP_TIME_OPTIONS.forEach(function(min) {
+        var c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'filter-chip' + (_rateDraft.min === min ? ' active' : '') +
+            (!_rateDraft.min && _rateDraft.typical === min ? ' rate-time-suggest' : '');
+        c.textContent = formatPrepMin(min);
+        if (_rateDraft.typical === min) c.title = 'Tempo habitual desta receita';
+        c.addEventListener('click', function() {
+            _rateDraft.min = _rateDraft.min === min ? null : min;
+            renderRateSheet();
+        });
+        times.appendChild(c);
+    });
+    var saveBtn = document.getElementById('rate-save');
+    saveBtn.textContent = _rateMarkDone ? '\u2713 Marcar feita' : 'Guardar';
+    saveBtn.disabled = _rateMarkDone && !_rateDraft.rating;
+    saveBtn.title = saveBtn.disabled ? 'Escolhe primeiro como correu' : '';
+}
+
+function closeRateSheet() {
+    rateOverlay.classList.add('hidden');
+    _rateKey = null; _rateDraft = null; _rateOnSave = null; _rateMarkDone = false;
+}
+
+function saveRateSheet() {
+    if (!_rateKey || !_rateDraft) return;
+    if (_rateMarkDone && !_rateDraft.rating) return;
+    var key = _rateKey;
+    var markDone = _rateMarkDone && weekHiddenDays.indexOf(key) === -1;
+    var entry = { rid: _rateDraft.rid };
+    // Firestore rejects undefined values, so only set fields that have a value.
+    if (_rateDraft.rating) entry.rating = _rateDraft.rating;
+    if (_rateDraft.min) entry.min = _rateDraft.min;
+    var note = document.getElementById('rate-note').value.trim();
+    if (note) entry.note = note;
+    var prevEntry = weekRatings[key];
+    if (entry.rating || entry.min || entry.note) weekRatings[key] = entry;
+    else delete weekRatings[key];
+    if (markDone) weekHiddenDays.push(key);
+    var cb = _rateOnSave;
+    closeRateSheet();
+    saveWeek(week);
+    buildWeekGrid();
+    renderRecipesGrid();
+    if (cb) cb();
+    if (markDone) {
+        var name = recipes[entry.rid] ? recipes[entry.rid].name : '';
+        showUndoToast('\u2713 ' + name + ' feita', function() {
+            var j = weekHiddenDays.indexOf(key);
+            if (j !== -1) weekHiddenDays.splice(j, 1);
+            if (prevEntry) weekRatings[key] = prevEntry; else delete weekRatings[key];
+            saveWeek(week);
+            buildWeekGrid();
+            renderRecipesGrid();
+        });
+    }
+}
+
+document.getElementById('rate-close').addEventListener('click', closeRateSheet);
+document.getElementById('rate-cancel').addEventListener('click', closeRateSheet);
+document.getElementById('rate-save').addEventListener('click', saveRateSheet);
+rateOverlay.addEventListener('click', function(e) { if (e.target === rateOverlay) closeRateSheet(); });
 
 function addCycleDay() {
     if (weekIsHistorical) return;
@@ -431,12 +641,16 @@ function buildWeekGrid() {
     var todayKey = dateKey(new Date());
     var hiddenCount = weekDates.filter(function(k) { return weekHiddenDays.indexOf(k) !== -1; }).length;
     if (hiddenCount) {
+        var toRate = weekDates.filter(function(k, i) {
+            var rid = week[String(i)];
+            return weekHiddenDays.indexOf(k) !== -1 && getWeekRecipeById(rid) && !(weekRatings[k] && weekRatings[k].rid === rid);
+        }).length;
         var toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'week-past-toggle';
-        toggle.textContent = _showHiddenDays
-            ? '\u25be Ocultar ' + plural(hiddenCount, 'dia escondido', 'dias escondidos')
-            : '\u25b8 Mostrar ' + plural(hiddenCount, 'dia escondido', 'dias escondidos');
+        toggle.textContent = (_showHiddenDays ? '\u25be ' : '\u25b8 ') + plural(hiddenCount, 'dia feito', 'dias feitos') +
+            (toRate ? ' \u00b7 ' + toRate + ' por avaliar' : '');
+        toggle.title = _showHiddenDays ? 'Ocultar os dias feitos' : 'Mostrar os dias feitos';
         toggle.addEventListener('click', function() {
             _showHiddenDays = !_showHiddenDays;
             buildWeekGrid();
@@ -468,10 +682,10 @@ function buildWeekGrid() {
         }
         var hideBtn = document.createElement('button');
         hideBtn.type = 'button';
-        hideBtn.className = 'btn-icon day-hide-btn';
-        hideBtn.textContent = isHidden ? '\u21a9' : '\u2713';
-        hideBtn.title = isHidden ? 'Voltar a mostrar este dia' : 'J\u00e1 feito \u00b7 esconder este dia';
-        hideBtn.setAttribute('aria-label', (isHidden ? 'Mostrar ' : 'Esconder ') + getCycleDayName(idx));
+        hideBtn.className = isHidden ? 'btn-icon day-hide-btn' : 'day-done-btn';
+        hideBtn.textContent = isHidden ? '\u21a9' : '\u2713 Feita';
+        hideBtn.title = isHidden ? 'Anular \u201cfeita\u201d' : 'Marcar como feita';
+        hideBtn.setAttribute('aria-label', (isHidden ? 'Anular feita: ' : 'Marcar como feita: ') + getCycleDayName(idx));
         hideBtn.addEventListener('click', function(e) {
             e.stopPropagation();
             toggleHiddenDay(key);
@@ -720,6 +934,19 @@ function buildDaySlot(dayIdx) {
         if (rid && getWeekRecipeById(rid)) openViewModal(rid);
     }; })(dayIdx));
 
+    var prepTag = document.createElement('span');
+    prepTag.className = 'pill pill-prep day-prep-tag hidden';
+    prepTag.dataset.day = dayIdx;
+
+    var rateBtn = document.createElement('button');
+    rateBtn.type = 'button';
+    rateBtn.className = 'day-rate-btn hidden';
+    rateBtn.dataset.day = dayIdx;
+    rateBtn.addEventListener('click', (function(i) { return function(e) {
+        e.stopPropagation();
+        openRateSheet(i);
+    }; })(dayIdx));
+
     var clearBtn = document.createElement('button');
     clearBtn.className = 'btn-icon';
     clearBtn.textContent = '\u2715';
@@ -740,6 +967,8 @@ function buildDaySlot(dayIdx) {
     }; })(dayIdx));
 
     info.appendChild(link);
+    info.appendChild(prepTag);
+    info.appendChild(rateBtn);
     info.appendChild(clearBtn);
     wrap.appendChild(info);
     return wrap;
@@ -756,7 +985,9 @@ function refreshDayCard(dayIdx) {
     var recipe    = getWeekRecipeById(rid);
     var chooseBtn = document.querySelector('.btn-choose-recipe[data-day="'+dayIdx+'"]');
     var link      = document.querySelector('.day-recipe-name[data-day="'+dayIdx+'"]');
-    var clearBtn  = link ? link.nextElementSibling : null;
+    var clearBtn  = link ? link.parentNode.querySelector('.btn-icon') : null;
+    var prepTag   = document.querySelector('.day-prep-tag[data-day="'+dayIdx+'"]');
+    var rateBtn   = document.querySelector('.day-rate-btn[data-day="'+dayIdx+'"]');
     var thumb     = document.querySelector('.slot-recipe-icon[data-day="'+dayIdx+'"]');
     var card      = document.getElementById('day-card-' + dayIdx);
     if (chooseBtn) {
@@ -776,6 +1007,22 @@ function refreshDayCard(dayIdx) {
         if (clearBtn) clearBtn.style.display = 'none';
         if (thumb) thumb.classList.add('hidden');
     }
+    var key = weekDates[dayIdx];
+    var isDone = weekHiddenDays.indexOf(key) !== -1;
+    var canRate = !weekIsHistorical && isDone && !!recipe;
+    if (rateBtn) {
+        var entry = weekRatings[key] && weekRatings[key].rid === rid ? weekRatings[key] : null;
+        var label = ratingEntryLabel(entry);
+        rateBtn.textContent = label || '\u2606 Avaliar';
+        rateBtn.classList.toggle('day-rate-set', !!label);
+        rateBtn.title = entry && entry.note ? entry.note : (label ? 'Corrigir avalia\u00e7\u00e3o / tempo' : 'Como correu? Quanto tempo demorou? (opcional)');
+        rateBtn.classList.toggle('hidden', !canRate);
+    }
+    if (prepTag) {
+        var prep = !canRate && recipes[rid] ? getRecipePrepMin(rid) : null;
+        prepTag.textContent = prep ? '\u23f1 ' + formatPrepMin(prep) : '';
+        prepTag.classList.toggle('hidden', !prep);
+    }
     updateWeekSummary();
 }
 
@@ -789,6 +1036,13 @@ function openPicker(dayIdx) {
     _pickerShowArchive = false;
     document.getElementById('picker-title').textContent = 'Escolher \u2014 ' + getCycleDayName(dayIdx) + ' ' + formatShortDate(getCycleDayDate(dayIdx));
     document.getElementById('picker-search').value = '';
+    var ratingStats = getRatingStats();
+    var quickChip = document.querySelector('#picker-filters [data-filter="quick"]');
+    if (quickChip) {
+        quickChip.classList.toggle('hidden', !Object.keys(recipes).some(function(id) {
+            return !!typicalPrepMin(ratingStats[id], recipes[id]);
+        }));
+    }
     document.querySelectorAll('#picker-filters .filter-chip').forEach(function(btn) {
         btn.classList.toggle('active', btn.dataset.filter === 'all');
     });
@@ -831,10 +1085,13 @@ function appendCreateRecipeCard(grid) {
 function renderPickerGrid(filter, query) {
     var grid = document.getElementById('picker-grid');
     var q = (query || '').trim().toLowerCase();
+    var ratingStats = getRatingStats();
     var ids = Object.keys(recipes).filter(function(id) {
         var r = recipes[id];
         if (!r) return false;
-        if (filter !== 'all') {
+        if (filter === 'quick') {
+            if (!isQuickPrep(typicalPrepMin(ratingStats[id], r))) return false;
+        } else if (filter !== 'all') {
             var type;
             if (r.foodType && r.foodType !== 'auto') {
                 type = r.foodType;
@@ -862,7 +1119,7 @@ function renderPickerGrid(filter, query) {
     function appendCard(id) {
         var r = recipes[id];
         var card = document.createElement('div');
-        card.className = 'recipe-card';
+        card.className = 'recipe-card' + (isPoorlyRated(ratingStats[id]) ? ' recipe-card-poor' : '');
         card.addEventListener('click', (function(rid) { return function() {
             if (pendingPickerDay === null) return;
             week[pendingPickerDay] = rid;
@@ -879,8 +1136,23 @@ function renderPickerGrid(filter, query) {
         name.textContent = r.name;
         card.appendChild(icon);
         card.appendChild(name);
+        var level = getRatingLevel(topRating(ratingStats[id]));
+        var prep = typicalPrepMin(ratingStats[id], r);
+        if (level || prep) {
+            var meta = document.createElement('span');
+            meta.className = 'recipe-card-meta';
+            meta.textContent = [level ? level.icon : '', prep ? '\u23f1 ' + formatPrepMin(prep) : '']
+                .filter(Boolean).join(' \u00b7 ');
+            card.appendChild(meta);
+        }
         grid.appendChild(card);
     }
+    // Recipes rated mostly "Fraca" stay available, but at the end of their group.
+    function poorLast(list) {
+        return list.filter(function(id) { return !isPoorlyRated(ratingStats[id]); })
+            .concat(list.filter(function(id) { return isPoorlyRated(ratingStats[id]); }));
+    }
+    ids = poorLast(ids);
     function appendSection(label) {
         var h = document.createElement('div');
         h.className = 'picker-section';
@@ -894,6 +1166,7 @@ function renderPickerGrid(filter, query) {
     var byTier = { habitual: [], asvezes: [], arquivo: [] };
     ids.forEach(function(id) { byTier[(stats[id] && stats[id].tier) || 'asvezes'].push(id); });
     byTier.habitual.sort(function(a, b) { return stats[b].countRecent - stats[a].countRecent || recipes[a].name.localeCompare(recipes[b].name); });
+    byTier.habitual = poorLast(byTier.habitual);
     if (byTier.habitual.length) { appendSection(TIER_LABELS.habitual); byTier.habitual.forEach(appendCard); }
     if (byTier.asvezes.length)  { appendSection(TIER_LABELS.asvezes);  byTier.asvezes.forEach(appendCard); }
     if (byTier.arquivo.length) {
@@ -1797,6 +2070,7 @@ function renderRecipesGrid() {
     if (!ids.length) { emptyMsg.classList.remove('hidden'); if (noRes) noRes.classList.add('hidden'); return; }
     emptyMsg.classList.add('hidden');
     var stats = getRecipeStats();
+    var ratingStats = getRatingStats();
     var counts = { habitual: 0, asvezes: 0, arquivo: 0 };
     ids.forEach(function(rid) { counts[stats[rid].tier]++; });
     var tier = _recipesTier || (counts.habitual ? 'habitual' : counts.asvezes ? 'asvezes' : 'arquivo');
@@ -1864,6 +2138,10 @@ function renderRecipesGrid() {
         meta.textContent = (q ? TIER_LABELS[st.tier] + ' \u00b7 ' : '') +
             (st.count ? 'Feita ' + st.count + '\u00d7 \u00b7 \u00faltima vez ' + timeAgoLabel(st.lastCooked) : 'Ainda n\u00e3o registada no hist\u00f3rico');
         left.appendChild(meta);
+        var tags = document.createElement('div');
+        tags.className = 'recipe-row-tags';
+        appendRatingPills(tags, ratingStats[rid], typicalPrepMin(ratingStats[rid], r));
+        if (tags.childNodes.length) left.appendChild(tags);
         var ingNames = (r.ingredients || []).map(function(i){ return getIngName(i.ingId) || i.name || ''; }).join(', ');
         if (ingNames) {
             var ingEl = document.createElement('span');
@@ -2019,8 +2297,9 @@ function renderWeekClose() {
         if (!recipe) return;
         var st = slotStatus({ status: _closeStatuses[i] });
         counts[st]++;
-        var row = document.createElement('button');
-        row.type = 'button';
+        var row = document.createElement('div');
+        row.setAttribute('role', 'button');
+        row.tabIndex = 0;
         row.className = 'wc-row wc-' + st;
         var dayEl = document.createElement('span');
         dayEl.className = 'wc-day';
@@ -2031,10 +2310,31 @@ function renderWeekClose() {
         var stEl = document.createElement('span');
         stEl.className = 'wc-status';
         stEl.textContent = STATUS_LABELS[st].icon + ' ' + STATUS_LABELS[st].label;
-        row.appendChild(dayEl); row.appendChild(nm); row.appendChild(stEl);
-        row.addEventListener('click', function() {
+        row.appendChild(dayEl); row.appendChild(nm);
+        var rid = week[String(i)];
+        if (st === 'done' && getWeekRecipeById(rid)) {
+            var key = weekDates[i];
+            var entry = weekRatings[key] && weekRatings[key].rid === rid ? weekRatings[key] : null;
+            var label = ratingEntryLabel(entry);
+            var rate = document.createElement('button');
+            rate.type = 'button';
+            rate.className = 'day-rate-btn' + (label ? ' day-rate-set' : '');
+            rate.textContent = label || '\u2606 Avaliar';
+            rate.title = 'Como correu? Quanto tempo demorou? (opcional)';
+            rate.addEventListener('click', function(e) {
+                e.stopPropagation();
+                openRateSheet(i, renderWeekClose);
+            });
+            row.appendChild(rate);
+        }
+        row.appendChild(stEl);
+        function toggleStatus() {
             _closeStatuses[i] = nextWeekStatus(_closeStatuses[i]);
             renderWeekClose();
+        }
+        row.addEventListener('click', toggleStatus);
+        row.addEventListener('keydown', function(e) {
+            if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleStatus(); }
         });
         list.appendChild(row);
     });
@@ -2054,6 +2354,7 @@ function performCloseWeek(statuses, carry) {
     var snapTemp = Object.assign({}, weekTempRecipes);
     var snapCarried = Object.assign({}, weekCarried);
     var snapHidden = weekHiddenDays.slice();
+    var snapRatings = Object.assign({}, weekRatings);
     var snapHistory = weekHistory.slice();
     var snapshot = {
         date: new Date().toISOString(),
@@ -2066,7 +2367,14 @@ function performCloseWeek(statuses, carry) {
             if (!recipe) return { day: day, date: key, recipe: null };
             var r = { name: recipe.name, icon: recipe.icon || '' };
             if (!isTempRecipeId(rid)) r.id = rid;
-            return { day: day, date: key, recipe: r, status: statuses[i] || 'done' };
+            var slot = { day: day, date: key, recipe: r, status: statuses[i] || 'done' };
+            var rated = weekRatings[key];
+            if (slot.status === 'done' && rated && rated.rid === rid) {
+                if (rated.rating) slot.rating = rated.rating;
+                if (rated.min) slot.min = rated.min;
+                if (rated.note) slot.note = rated.note;
+            }
+            return slot;
         }),
         lista: generatedFromWeek.map(function(item) { return { name: item.name, qty: item.qty }; })
     };
@@ -2087,7 +2395,7 @@ function performCloseWeek(statuses, carry) {
     }
     weekDates = createCycleDates(new Date(), Math.max(7, carriedCount));
     cycleListGeneratedAt = 0;
-    week = next; weekCarried = nextCarried; weekExtras = []; weekHiddenDays = []; _showHiddenDays = false; saveWeek(week);
+    week = next; weekCarried = nextCarried; weekExtras = []; weekHiddenDays = []; weekRatings = {}; _showHiddenDays = false; saveWeek(week);
     var undoShop = removeBoughtItems();
     showCycle(0);
     renderRecipesGrid();
@@ -2096,7 +2404,7 @@ function performCloseWeek(statuses, carry) {
         : 'Semana fechada \u00b7 nova semana come\u00e7a hoje';
     showUndoToast(msg, function() {
         week = snapWeek; weekDates = snapDates; cycleListGeneratedAt = snapListAt;
-        weekExtras = snapExtras; weekTempRecipes = snapTemp; weekCarried = snapCarried; weekHiddenDays = snapHidden;
+        weekExtras = snapExtras; weekTempRecipes = snapTemp; weekCarried = snapCarried; weekHiddenDays = snapHidden; weekRatings = snapRatings;
         weekHistory = snapHistory;
         saveHistory(weekHistory);
         saveWeek(week);
@@ -2414,6 +2722,13 @@ function renderHistorico(entry) {
                 stb.className = 'hist-status';
                 stb.textContent = STATUS_LABELS[st].icon + ' ' + STATUS_LABELS[st].label;
                 card.appendChild(stb);
+            } else if (slot.rating || slot.min || slot.note) {
+                var rt = document.createElement('span');
+                rt.className = 'hist-status hist-rating';
+                rt.textContent = ratingEntryLabel(slot);
+                var lvl = getRatingLevel(slot.rating);
+                rt.title = [lvl ? lvl.label : '', slot.note || ''].filter(Boolean).join(' \u2014 ');
+                card.appendChild(rt);
             }
         } else {
             var none = document.createElement('span');
@@ -2957,6 +3272,25 @@ var modalOverlay = document.getElementById('modal-overlay');
 var editingId    = null;
 // DEFAULT_ICONS is defined in utils.js
 var pendingIcon  = null;
+var pendingPrepMin = null;
+
+function renderRecipePrepChips() {
+    var wrap = document.getElementById('recipe-prep-chips');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    [null].concat(PREP_TIME_OPTIONS).forEach(function(min) {
+        var c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'filter-chip' + (pendingPrepMin === min ? ' active' : '');
+        c.textContent = min ? formatPrepMin(min) : '\u2014';
+        c.title = min ? '' : 'Sem tempo previsto';
+        c.addEventListener('click', function() {
+            pendingPrepMin = min;
+            renderRecipePrepChips();
+        });
+        wrap.appendChild(c);
+    });
+}
 
 function updateSelectedIconButton() {
     var btn = document.getElementById('selected-icon-btn');
@@ -3003,6 +3337,8 @@ function renderIconPicker(selected) {
 function openAddModal(rid) {
     editingId   = rid || null;
     pendingIcon = rid ? (recipes[rid].icon || DEFAULT_ICONS[0]) : null;
+    pendingPrepMin = rid && recipes[rid].prepMin ? snapPrepMin(recipes[rid].prepMin) : null;
+    renderRecipePrepChips();
     document.getElementById('modal-title').textContent = rid ? 'Editar Receita' : 'Nova Receita';
     var delBtn = document.getElementById('modal-delete');
     var useWeekBtn = document.getElementById('modal-use-week');
@@ -3456,6 +3792,9 @@ function saveRecipeWithIngredientsAtomic(recipeId, recipeName, rows, icon, optio
             var recipeData = { name: recipeName, ingredients: parsedIngs, icon: icon || DEFAULT_ICONS[0] };
             var existing = recipes[recipeId];
             if (existing && existing.tier) recipeData.tier = existing.tier;
+            // prepMin: number sets, null clears, undefined keeps the existing value.
+            var prepMin = opts.prepMin !== undefined ? opts.prepMin : (existing && existing.prepMin);
+            if (prepMin) recipeData.prepMin = prepMin;
             recipeData.createdAt = (existing && existing.createdAt) || new Date().toISOString();
             tx.set(recipeRef, recipeData);
             if (dictChanged && allowCreateIngredients) tx.set(ingredientsRef, { dict: mergedDict });
@@ -3501,7 +3840,7 @@ document.getElementById('modal-save').addEventListener('click', function() {
         saveBtn.textContent = oldLabel;
     }
 
-    saveRecipeWithIngredientsAtomic(id, name, rows, pendingIcon, { allowCreateIngredients: !fromWeekFlow, allowDraft: isDraft })
+    saveRecipeWithIngredientsAtomic(id, name, rows, pendingIcon, { allowCreateIngredients: !fromWeekFlow, allowDraft: isDraft, prepMin: pendingPrepMin })
         .then(function(result) {
             if (isDraft) showToast('Guardada como rascunho \u2014 acrescenta os ingredientes quando der jeito.', { type: 'success' });
             var dayToFill = pendingNewRecipeDay;
@@ -3549,6 +3888,14 @@ function openViewModal(rid) {
     var iconBig = document.createElement('span');
     iconBig.className = 'view-recipe-icon'; iconBig.textContent = r.icon || '\ud83c\udf7d\ufe0f';
     body.appendChild(iconBig);
+    if (!r.isTemp) {
+        var ratingStats = getRatingStats();
+        var viewTags = document.createElement('div');
+        viewTags.className = 'recipe-row-tags view-recipe-tags';
+        appendRatingPills(viewTags, ratingStats[rid], typicalPrepMin(ratingStats[rid], r));
+        if (viewTags.childNodes.length) body.appendChild(viewTags);
+        appendRatingNotes(body, ratingStats[rid]);
+    }
     if (!r.ingredients || !r.ingredients.length) {
         var p = document.createElement('p');
         p.style.cssText = 'color:var(--muted);font-size:.875rem';
@@ -4022,6 +4369,7 @@ document.getElementById('import-confirm').addEventListener('click', function() {
         var prevRec = recipes[id] || {};
         recipes[id] = { name: rec.name, ingredients: ings, icon: recIcon, createdAt: prevRec.createdAt || new Date().toISOString() };
         if (prevRec.tier) recipes[id].tier = prevRec.tier;
+        if (prevRec.prepMin) recipes[id].prepMin = prevRec.prepMin;
         saveRecipe(id, recipes[id]); count.rec++;
     });
     if (ingChanged2) saveIngredients(ingredients);

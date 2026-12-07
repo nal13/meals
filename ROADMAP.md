@@ -38,6 +38,7 @@ Ideias e funcionalidades futuras organizadas por tema. Sem ordem de prioridade d
 - **Templates de semana** — guardar configurações de semana tipo (ex: "semana de proteínas", "semana económica") para reutilizar rapidamente
 - **Rotação automática** — gerar o plano da semana evitando repetir receitas das últimas N semanas (com base no histórico)
 - **Plano por pessoa** — adaptar as quantidades consoante o número de pessoas do agregado
+- ✅ ~~**Marcar refeição como feita + avaliação pós-refeição + tempo de preparação**~~ — feito (✓ Feita num toque; ☆ Avaliar opcional 😕/🙂/😋/🤩 + tempo, também no fecho da semana; pills na receita, ⏱ e filtro ⚡ Rápidas no picker, receitas fracas no fim; tempo previsto opcional no editor). Mockup: [proposta-avaliacao-tempo.html](proposta-avaliacao-tempo.html)
 
 ---
 

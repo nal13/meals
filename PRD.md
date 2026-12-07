@@ -52,7 +52,8 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 ### 5.1 Módulo: Semana
 
 - Grelha com dias flexíveis: ao fechar a semana nasce uma nova com 7 dias a começar no dia de hoje (ex.: dia das compras); o dia de hoje fica destacado
-- Cada dia pode ser escondido a pedido (✓ — ex.: refeição já feita, mesmo fora do dia planeado); os escondidos podem ser mostrados de novo e são limpos ao fechar a semana
+- Cada dia tem o botão **✓ Feita**. Com uma receita guardada, abre primeiro a folha de avaliação (a avaliação é obrigatória para marcar; o tempo é opcional) e o dia só é recolhido depois de **✓ Marcar feita** (com Desfazer); Cancelar deixa o dia como estava. Só os dias sem refeição são marcados num toque. Os dias feitos ficam recolhidos em "N dias feitos · M por avaliar", podem ser mostrados de novo (↩ anula) e são limpos ao fechar a semana
+- Refeição feita → botão opcional **☆ Avaliar** (folha "Como correu?" 😕 Fraca / 🙂 OK / 😋 Muito boa / 🤩 Surpreendeu + "Quanto tempo demorou?" 15 / 30 / 45 min / 1 h / 1 h 15 / 1 h 30 / +1 h 30, com o tempo habitual sugerido a tracejado — só é registado se se tocar num valor — e um comentário livre opcional, até 200 caracteres; os 3 comentários mais recentes aparecem na ficha da receita). Pode ser corrigida sempre que se quiser enquanto a semana estiver aberta; os dias por fazer mostram ⏱ do tempo habitual
 - Cada dia pode ser removido (−, com Desfazer) e o cartão **+ dia** acrescenta o dia a seguir ao último
 - Uma refeição por dia (cozinha-se para o jantar e o almoço do dia seguinte); não é esperado planear todos os dias
 - Cada dia tem um botão "Escolher refeição" que abre o picker
@@ -63,7 +64,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - **Propor semana** preenche os dias vazios; fica desativado depois de gerar a lista dessa semana
 - **Navegação única:** ‹ recua para semanas fechadas (só leitura, com estados e lista), › avança até à semana atual; tocar na data volta à atual
 - **Toque rápido (quicklist):** fila de chips com as receitas *Habituais*; tocar num chip "arma" a receita e o toque seguinte num dia atribui-a (com Desfazer). Chip **Repetir semana passada** preenche só os dias vazios
-- **Fechar semana:** modal "Como correu a semana?" onde cada dia alterna ✅ feito → ❌ não feito. As não feitas podem transitar para os primeiros dias da semana seguinte, marcadas como *transitadas* (`carried`); depois guarda no histórico e começa a nova semana hoje
+- **Fechar semana:** modal "Como correu a semana?" onde cada dia alterna ✅ feito → ❌ não feito; as feitas ainda podem ser avaliadas (☆). As não feitas podem transitar para os primeiros dias da semana seguinte, marcadas como *transitadas* (`carried`); depois guarda no histórico (com avaliação/tempo das feitas) e começa a nova semana hoje
 
 ### 5.2 Módulo: Ingredientes extra
 
@@ -98,6 +99,7 @@ Aplicação web PWA para uso pessoal/familiar que resolve o problema de planear 
 - Deduplicação silenciosa automática ao carregar a app
 - **Níveis automáticos** a partir do histórico: ⭐ *Habituais* (feitas ≥ 3× nas últimas 12 semanas), 🔄 *Às vezes* (feitas nos últimos 6 meses, ou criadas há < 30 dias) e 🗄️ *Arquivo* (o resto — nunca se apaga nada). Pode-se **Fixar nas Habituais** ou **Arquivar** manualmente (`recipe.tier = 'pin' | 'archive'`)
 - O picker mostra Habituais e Às vezes; o Arquivo fica recolhido em "Ver arquivo (N)". A pesquisa procura em tudo
+- **Avaliação e tempo (opcionais):** a receita mostra contagens por nível (😋 ×4 · 🙂 ×1) e ⏱ do tempo habitual (mediana das últimas 5 vezes; senão o *tempo previsto* definido no editor). No picker, filtro **⚡ Rápidas** (≤ 30 min) e as receitas maioritariamente *Fraca* ficam no fim e esbatidas
 - Cada receita mostra "Feita N× · última vez há X"
 - **Rascunhos:** é possível guardar uma receita só com o nome (pill "rascunho"); os ingredientes acrescentam-se depois
 
@@ -227,10 +229,14 @@ As chaves de `days`/`carried` são índices em `dates`; remover um dia desloca o
 |------|-------|-------------|
 | `recipes/{id}` | `tier` | `'pin'` (fixada nas Habituais) ou `'archive'`; ausente = automático |
 | `recipes/{id}` | `createdAt` | ISO; receitas novas ficam em "Às vezes" durante 30 dias |
+| `recipes/{id}` | `prepMin` | opcional — tempo previsto em minutos (15/30/45/60/90), usado até haver histórico |
+| `data/cycle` | `hidden` | datas (`YYYY-MM-DD`) dos dias marcados **✓ Feita** |
+| `data/cycle` | `ratings` | `{ 'YYYY-MM-DD': { rid, rating?, min?, note? } }` — avaliação (`'bad' \| 'ok' \| 'great' \| 'wow'`) minutos (120 = mais de 1 h 30) e comentário; ignorada se a receita do dia mudar |
 | `data/ingredients.dict[id]` | `recurring` | `{ every, lastBought, lastChecked }` (ms) — artigos de casa |
 | `data/ingredients.dict[id]` | `haveStats` | `{ seen, have }` — janela de 10 revisões do "já temos" |
 | `data/shopping.extra[]` | `ingId` | opcional, liga o item avulso ao dicionário |
 | `data/history.items[].week[]` | `recipe.id`, `status` | id da receita e `'done' \| 'skip'` (`'out'` legado conta como `'skip'`) |
+| `data/history.items[].week[]` | `rating`, `min`, `note` | opcionais, só em slots `'done'` — copiados de `data/cycle.ratings` ao fechar a semana |
 
 ---
 

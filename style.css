@@ -1834,6 +1834,45 @@ body.quick-armed .day-card:hover { background: var(--accent-light); }
 .hist-day-card.hist-day-skip { opacity: .7; }
 .hist-status { font-size: .65rem; color: var(--muted); }
 
+/* ---- Feita / avaliação / tempo ---- */
+.day-done-btn { margin-left: auto; font: inherit; font-size: .72rem; font-weight: 600; color: var(--green); background: var(--green-light); border: 1px solid #a6e3b5; border-radius: 999px; padding: .1rem .55rem; cursor: pointer; white-space: nowrap; }
+.day-done-btn:hover { background: var(--green); color: #fff; border-color: var(--green); }
+.day-done-btn + .day-remove-btn { margin-left: 0; }
+.day-rate-btn { flex-shrink: 0; font: inherit; font-size: .72rem; font-weight: 600; color: #8250df; background: transparent; border: 1px dashed #c297ff; border-radius: 999px; padding: .1rem .5rem; cursor: pointer; white-space: nowrap; }
+.day-rate-btn:hover, .day-rate-btn.day-rate-set { background: #fbefff; border-style: solid; }
+.pill-prep { background: #fff8c5; color: #7d4e00; flex-shrink: 0; }
+.pill-rating { background: var(--border-light); color: var(--text); }
+.pill-rating-wow { background: #fbefff; color: #8250df; }
+.pill-rating-great { background: var(--green-light); color: var(--green); }
+.pill-rating-bad { background: #ffebe9; color: var(--red); }
+.recipe-row-tags { display: flex; flex-wrap: wrap; gap: .25rem; margin: .15rem 0; }
+.view-recipe-tags { justify-content: center; margin: .25rem 0 .5rem; }
+.recipe-card-meta { font-size: .68rem; color: var(--muted); white-space: nowrap; }
+.recipe-card-poor { opacity: .55; }
+.hist-rating { color: var(--text); }
+.field-optional { font-weight: 400; color: var(--muted); font-size: .8em; }
+.prep-field { display: flex; flex-direction: column; gap: .4rem; margin: .25rem 0 .75rem; }
+
+#rate-overlay { align-items: flex-end; padding: 0; z-index: 110; }
+#rate-overlay.hidden { display: none; }
+.rate-sub { font-size: .75rem; color: var(--muted); font-weight: 400; }
+.rate-body { padding: .9rem 1.1rem; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; }
+.rate-q { font-size: .85rem; font-weight: 700; }
+.rate-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.rate-level { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .55rem .25rem; font: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; color: var(--text); }
+.rate-level-icon { font-size: 1.6rem; line-height: 1; }
+.rate-level-label { font-size: .72rem; font-weight: 600; }
+.rate-level.active { background: #fbefff; border-color: #8250df; color: #8250df; box-shadow: 0 0 0 1px #8250df inset; }
+.rate-times { display: flex; flex-wrap: wrap; gap: .4rem; }
+.rate-hint { font-size: .72rem; color: var(--muted); min-height: 1em; }
+.filter-chip.rate-time-suggest { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+.optional-badge { display: inline-block; margin-left: .35rem; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #57606a; background: var(--border-light); border: 1px solid var(--border); border-radius: 999px; padding: .05rem .5rem; vertical-align: middle; }
+#rate-save:disabled { opacity: .45; cursor: not-allowed; }
+.rate-note { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; padding: .5rem .6rem; border: 1px solid var(--border); border-radius: var(--radius); resize: vertical; min-height: 2.6rem; background: var(--bg); color: var(--text); }
+.rating-notes { margin: 0 0 .75rem; padding: .5rem .65rem; background: var(--border-light); border-radius: var(--radius); font-size: .8rem; }
+.rating-notes-title { font-weight: 700; margin-bottom: .2rem; }
+.rating-note { color: var(--text); padding: .1rem 0; overflow-wrap: anywhere; }
+
 .por-arrumar { border: 1px dashed #d4a72c; background: #fffdf0; border-radius: var(--radius); padding: .6rem .75rem; margin-bottom: .75rem; }
 .por-arrumar-title { font-size: .85rem; font-weight: 700; }
 .por-arrumar-hint { font-size: .75rem; color: var(--muted); margin: .15rem 0 .4rem; }
