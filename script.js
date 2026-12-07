@@ -2027,6 +2027,15 @@ function performCloseWeek(statuses, carry) {
     weekDates = createCycleDates(new Date(), Math.max(7, carriedCount));
     cycleListGeneratedAt = 0;
     week = next; weekCarried = nextCarried; weekExtras = []; saveWeek(week);
+    var snapShop = { extra: shoppingExtra, done: shoppingDone, gen: generatedFromWeek };
+    var isBought = function(item) { return !!shoppingDone[item.name.trim().toLowerCase()]; };
+    if (generatedFromWeek.some(isBought) || shoppingExtra.some(isBought)) {
+        generatedFromWeek = generatedFromWeek.filter(function(i) { return !isBought(i); });
+        shoppingExtra = shoppingExtra.filter(function(i) { return !isBought(i); });
+        shoppingDone = {};
+        saveShopping();
+        renderShoppingList();
+    }
     showCycle(0);
     renderRecipesGrid();
     var msg = carriedCount
@@ -2038,6 +2047,8 @@ function performCloseWeek(statuses, carry) {
         weekHistory = snapHistory;
         saveHistory(weekHistory);
         saveWeek(week);
+        shoppingExtra = snapShop.extra; shoppingDone = snapShop.done; generatedFromWeek = snapShop.gen;
+        saveShopping(); renderShoppingList();
         showCycle(0); renderRecipesGrid();
     });
 }
